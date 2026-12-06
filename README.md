@@ -15,3 +15,8 @@ Giao thức trường thọ hỗ trợ lối sống song song với điều tr�
 - Chuyên gia tạo giao thức trong app Claude của mình → bấm **Tải hồ sơ (.json)** → gửi file cho khách.
 - Khách mở app, bấm **Nhập hồ sơ từ chuyên gia**, chọn file. Hồ sơ chỉ lưu trên điện thoại của khách.
 - Có: thẻ nhắc hôm nay (Xong / Bỏ qua hôm nay), đếm nước, 7 ngày qua, thông báo đúng giờ (khách chọn bật), lịch nhắc .ics cho Lịch điện thoại, bản tóm tắt cốt lõi, giao thức chi tiết. Chạy được khi không có mạng sau lần mở đầu.
+
+## Biểu tượng màn hình chính cho Gene-Pro Edu Solutions
+
+- Bản Đơn giản (khách): https://vietwise.github.io/thuan-gene-truong-tho/gpes/mo-app.html (mặc định mở link Đơn giản)
+- Bản Đầy đủ (chuyên gia): https://vietwise.github.io/thuan-gene-truong-tho/gpes/mo-app.html#5VK36uWkeg5zTBSGZXFr1H
