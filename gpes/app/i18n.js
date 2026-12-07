@@ -8,12 +8,12 @@
   ];
   const AI_NAME = { en: 'English', vi: 'Vietnamese (tiếng Việt)', zh: 'Simplified Chinese (简体中文)', es: 'Spanish (español)', hi: 'Hindi (हिन्दी)', ar: 'Arabic (العربية)', fr: 'French (français)', pt: 'Portuguese (português)', ru: 'Russian (русский)', ja: 'Japanese (日本語)' };
   const LOCALE = { en: 'en-GB', vi: 'vi-VN', zh: 'zh-CN', es: 'es-ES', hi: 'hi-IN', ar: 'ar', fr: 'fr-FR', pt: 'pt-BR', ru: 'ru-RU', ja: 'ja-JP' };
-  const KEY = 'gpe.lang.v1';
+  const KEY = 'gpe.lang.v2';
   const KEYS = window.I18N_KEYS || [];
   const PACK = window.I18N_PACK || {};
   const PAT = window.I18N_PAT || [];
-  let lang = (() => { try { return localStorage.getItem(KEY) || 'en'; } catch (e) { return 'en'; } })();
-  if (!LANGS.some(l => l[0] === lang)) lang = 'en';
+  let lang = (() => { try { return localStorage.getItem(KEY) || 'vi'; } catch (e) { return 'vi'; } })();
+  if (!LANGS.some(l => l[0] === lang)) lang = 'vi';
   const norm = s => String(s).replace(/\s+/g, ' ').trim();
   let dict = null;
   function build() {

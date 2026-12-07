@@ -302,7 +302,7 @@ ${c.health || 'Không ghi'}`, c);
     bindStatic(); renderSidebar(); renderMain();
     const C = window.claude;
     S.diag = 'C' + (C && C.use ? 1 : 0);
-    if (!C || !C.use) { goMem('App cần mở trong Claude để đọc tài liệu và tạo hồ sơ.'); initTvv(); return; }
+    if (!C || !C.use) { goMem('Muốn tạo hồ sơ mới, bấm Mở app: không cần tài khoản Claude.'); initTvv(); return; }
     const [sample, db, user, downloads] = await Promise.all(['sample', 'db', 'user', 'downloads'].map(n => C.use(n).catch(() => null)));
     S.sample = sample; S.downloads = downloads;
     S.web = !!C.web;
@@ -314,7 +314,7 @@ ${c.health || 'Không ghi'}`, c);
     S.tvvDb = (db && S.uid && canWrite !== false) ? db : null; goMem();
     initTvv();
     if (!sample && S.web) setBanner('App đang bảo trì phần tạo hồ sơ. Mời bạn quay lại sau. Hồ sơ đã lưu vẫn mở và xem được.');
-    else if (!sample) setBanner('Bạn chưa đăng nhập Claude. Đăng nhập tại claude.ai rồi mở lại link này để tạo hồ sơ bằng tài khoản Claude của bạn. Hồ sơ đã lưu vẫn mở và xem được.');
+    else if (!sample) setBanner('Bấm Mở app để tạo hồ sơ, không cần tài khoản Claude. Hồ sơ đã lưu vẫn mở và xem được ở đây.');
     renderMain();
   }
   const LS = 'sthl.local.v1';
@@ -644,7 +644,7 @@ ${c.health || 'Không ghi'}`, c);
         ${done ? '<button class="big" id="sRes">Xem kết quả</button>' : ''}
         <button class="${done ? 'ghost' : 'big'}" id="genBtn" ${S.busy || !S.sample ? 'disabled' : ''}>${cont ? 'Chạy tiếp các mục còn thiếu' : c.core ? 'Tạo lại toàn bộ' : 'Tạo hồ sơ'}</button>
         <button class="ghost" id="stopBtn" ${S.busy ? '' : 'hidden'}>Dừng</button>
-        <p class="snote plain">${S.web ? (S.sample ? 'Khoảng 15 phút. Cứ để màn hình mở.' : 'App đang bảo trì phần tạo hồ sơ. Mời bạn quay lại sau.') : S.sample ? 'Khoảng 15 phút, dùng lượt Claude trong tài khoản của bạn. Lần đầu bấm, Claude hỏi bạn có cho phép không: chọn Cho phép. Cứ để màn hình mở.' : 'Cần đăng nhập Claude để tạo hồ sơ. Đăng nhập tại claude.ai rồi mở lại link này.'}</p>
+        <p class="snote plain">${S.web ? (S.sample ? 'Khoảng 15 phút. Cứ để màn hình mở.' : 'App đang bảo trì phần tạo hồ sơ. Mời bạn quay lại sau.') : S.sample ? 'Khoảng 15 phút, dùng lượt Claude trong tài khoản của bạn. Lần đầu bấm, Claude hỏi bạn có cho phép không: chọn Cho phép. Cứ để màn hình mở.' : 'Bấm Mở app để tạo hồ sơ, không cần tài khoản Claude.'}</p>
         <div id="meter" ${S.busy ? '' : 'hidden'}><div class="mhead"><span id="mpct">0%</span><span class="muted small" id="mstep"></span></div><div class="mbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến độ"><span id="mfill"></span></div><blockquote class="quote" id="quote" aria-live="polite"></blockquote></div>
         <ol class="progress" id="progress"></ol>
         ${nav('Quay lại', c.core && cont ? '<button class="ghost" id="sRes">Xem kết quả</button>' : '')}`);
@@ -1011,21 +1011,21 @@ ${c.health || 'Không ghi'}`, c);
   }
   // ---------- Kết nối Claude ----------
   const INAPP = /Zalo|FBAN|FBAV|FB_IAB|Instagram|Line\/|Messenger|TikTok/i.test(navigator.userAgent || '');
+  // Bản artifact: khách không cần tài khoản Claude, mở bản web chạy bằng máy chủ GPES (chị chốt 07/12/2026).
+  const WEB_APP = 'https://vietwise.github.io/thuan-gene-truong-tho/gpes/app/';
   function ccHtml() {
-    const url = esc(document.body.dataset.appUrl || 'https://claude.ai');
     if (S.claudeOk || S.web) return '';
-    if (S.sample) return `<div class="cc" id="ccBox"><button class="big" id="ccBtn">${ico('spark', 'bi')} <span>Kết nối Claude</span></button>
-      <p class="small">Bấm để Claude hỏi bạn có cho phép app dùng tài khoản Claude của bạn không. Chọn Cho phép.</p><p class="small ccerr" id="ccMsg" role="status"></p></div>`;
-    return `<div class="cc warn" id="ccBox"><p class="cch">${ico('lock')} <b>Chưa kết nối Claude</b></p>
-      <p class="small">${S.diag && S.diag.startsWith('C1') ? 'Trang đã mở trong Claude nhưng Claude chưa cho trang này dùng tài khoản của bạn. Thường do trình duyệt này chưa đăng nhập Claude, kể cả khi app Claude trên máy đã đăng nhập.' : 'Trang đang mở ngoài Claude.'}</p><ol class="ccsteps"><li>Đăng nhập Claude tại claude.ai (miễn phí cũng được).</li><li>Mở link app trong Safari, Chrome hoặc app Claude, nơi bạn đã đăng nhập.${INAPP ? ' <b>Bạn đang mở trong Zalo hoặc Facebook: link sẽ không chạy ở đây.</b>' : ''}</li><li>Bấm Kết nối Claude, rồi chọn Cho phép.</li></ol>
-      <div class="ccbtns"><a class="big btnlink" id="ccOpen" href="${url}" target="_blank" rel="noopener">${ico('next', 'bi')} <span>Mở trong Claude</span></a><button class="ghost" id="ccCopy">Sao chép link</button></div>
+    const url = esc(WEB_APP + (document.body.dataset.uiDefault === 'simple' ? '' : 'day-du.html'));
+    return `<div class="cc" id="ccBox"><a class="big btnlink" id="ccOpen" href="${url}" target="_blank" rel="noopener">${ico('next', 'bi')} <span>Mở app để tạo hồ sơ</span></a>
+      <p class="small">Không cần tài khoản Claude. App mở trong trình duyệt, chạy được cả trên điện thoại.</p>
+      <div class="ccbtns"><button class="ghost" id="ccCopy">Sao chép link</button></div>
       <p class="small ccerr" id="ccMsg" role="status"></p></div>`;
   }
   function bindCc(after) {
     const msg = t => { const el = $('#ccMsg'); if (el) el.textContent = t; };
     $('#ccCopy')?.addEventListener('click', async () => {
-      const u = document.body.dataset.appUrl || '';
-      try { await navigator.clipboard.writeText(u); msg('Đã sao chép link. Dán vào Safari hoặc Chrome.'); } catch (e) { msg(u); }
+      const u = $('#ccOpen')?.href || WEB_APP;
+      try { await navigator.clipboard.writeText(u); msg('Đã sao chép link. Dán vào Safari, Chrome hoặc gửi qua Zalo.'); } catch (e) { msg(u); }
     });
     $('#ccBtn')?.addEventListener('click', async e => {
       const b = e.currentTarget; b.disabled = true; msg('Đang kết nối…');
