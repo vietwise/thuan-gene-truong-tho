@@ -1,6 +1,6 @@
 # Máy chủ nhỏ của GPES: giữ khoá API, khách không bao giờ thấy khoá.
-# Khoá đặt trong Cloudflare: Settings → Variables and Secrets → ANTHROPIC_API_KEY (loại Secret).
-name = "gpes-api"
+# Khoá đặt trong Cloudflare: Settings → Variables and Secrets → ANTHROPIC_API_KEY (loại Secret). Worker đang chạy tên "tuvangene".
+name = "tuvangene"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
