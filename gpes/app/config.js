@@ -1,3 +1,2 @@
-// Địa chỉ máy chủ GPES (Cloudflare Worker). Điền sau khi chị tạo Worker, ví dụ:
-// window.GPES_API = 'https://gpes-api.ten-cua-chi.workers.dev';
-window.GPES_API = '';
+// Địa chỉ máy chủ GPES (Cloudflare Worker "tuvangene" của chị Hồng). Khoá API nằm trong Cloudflare, không ở đây.
+window.GPES_API = 'https://tuvangene.hongple99.workers.dev';
