@@ -1,0 +1,105 @@
+// Máy chủ GPES: nhận yêu cầu từ trang web GPES, gọi Claude bằng khoá API của chủ app, trả chữ về dần dần.
+// Không lưu dữ liệu của khách. Khoá API nằm trong biến bí mật ANTHROPIC_API_KEY của Cloudflare.
+import Anthropic from '@anthropic-ai/sdk';
+
+const MODELS = {
+  opus: { main: 'claude-opus-5-5' },
+  sonnet: { main: 'claude-sonnet-5-5' },
+};
+const QUICK_MODEL = 'claude-haiku-5-5';
+const MAX_BODY = 12 * 1024 * 1024; // 12 MB (ảnh trang báo cáo gene)
+const MAX_TEXT = 900_000; // ký tự chữ tối đa mỗi lượt
+const SPLIT = '\n\n# NHIỆM VỤ'; // phần trước dấu này giống nhau giữa các mục → lưu đệm (cache) cho rẻ
+
+const GUARD = 'Bạn là bộ máy phân tích của ứng dụng Gene-Pro Edu Solutions (GPES): hồ sơ sở trường học tập cá thể hoá cho trẻ em và học sinh, đọc báo cáo gene, trả lời câu hỏi của cha mẹ về hồ sơ. Chỉ làm các việc thuộc ứng dụng này. Nếu yêu cầu không liên quan (viết mã, việc khác ngoài giáo dục và hồ sơ của trẻ), trả lời ngắn rằng GPES chỉ hỗ trợ hồ sơ sở trường học tập.';
+
+function cors(origin, env) {
+  const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+  const ok = origin && (allowed.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
+  return { ok, headers: ok ? { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', vary: 'origin' } : {} };
+}
+
+const jerr = (status, code, message, headers) => new Response(JSON.stringify({ code, message }), { status, headers: { ...headers, 'content-type': 'application/json' } });
+
+function userContent(text, images) {
+  const blocks = (images || []).map(im => ({ type: 'image', source: { type: 'base64', media_type: im.media_type, data: im.data } }));
+  const at = text.indexOf(SPLIT);
+  if (at > 2000) {
+    blocks.push({ type: 'text', text: text.slice(0, at), cache_control: { type: 'ephemeral' } });
+    blocks.push({ type: 'text', text: text.slice(at) });
+  } else blocks.push({ type: 'text', text });
+  return blocks;
+}
+
+function buildMessages(input, images) {
+  if (typeof input === 'string') return [{ role: 'user', content: userContent(input, images) }];
+  if (!Array.isArray(input) || !input.length) return null;
+  const msgs = [];
+  for (const m of input.slice(-40)) {
+    if (!m || (m.role !== 'user' && m.role !== 'assistant') || typeof m.content !== 'string') return null;
+    msgs.push({ role: m.role, content: [{ type: 'text', text: m.content }] });
+  }
+  if (msgs[0].role !== 'user' || msgs[msgs.length - 1].role !== 'user') return null;
+  // Lưu đệm phần bối cảnh dài ở tin nhắn đầu (hồ sơ + master prompt), dùng lại cho các câu hỏi sau
+  msgs[0].content[0].cache_control = { type: 'ephemeral' };
+  if (images && images.length) msgs[msgs.length - 1].content.unshift(...userContent('', images).filter(b => b.type === 'image'));
+  return msgs;
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const c = cors(req.headers.get('origin'), env);
+    if (req.method === 'OPTIONS') return new Response(null, { status: c.ok ? 204 : 403, headers: c.headers });
+    if (url.pathname === '/' && req.method === 'GET') return new Response('GPES API đang chạy.', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    if (url.pathname !== '/sample' || req.method !== 'POST') return jerr(404, 'not_found', 'Không có trang này.', c.headers);
+    if (!c.ok) return jerr(403, 'forbidden_origin', 'Trang này không được phép dùng máy chủ GPES.', {});
+    if (!env.ANTHROPIC_API_KEY) return jerr(500, 'not_configured', 'Máy chủ GPES chưa có khoá API.', c.headers);
+
+    const ip = req.headers.get('cf-connecting-ip') || 'x';
+    if (env.PER_IP) { const { success } = await env.PER_IP.limit({ key: ip }); if (!success) return jerr(429, 'rate_limited', 'Đang gọi quá nhanh. Thử lại sau một phút.', c.headers); }
+
+    const len = Number(req.headers.get('content-length') || 0);
+    if (len > MAX_BODY) return jerr(413, 'prompt_too_large', 'Tài liệu quá lớn.', c.headers);
+    let body; try { body = await req.json(); } catch { return jerr(400, 'bad_request', 'Yêu cầu không hợp lệ.', c.headers); }
+    const images = Array.isArray(body.images) ? body.images.slice(0, 8).filter(im => im && typeof im.data === 'string' && /^image\/(jpeg|png|webp|gif)$/.test(im.media_type)) : [];
+    const size = typeof body.input === 'string' ? body.input.length : JSON.stringify(body.input || '').length;
+    if (size > MAX_TEXT) return jerr(413, 'prompt_too_large', 'Tài liệu quá dài. Hãy tải ít file hơn.', c.headers);
+    const messages = buildMessages(body.input, images);
+    if (!messages) return jerr(400, 'bad_request', 'Yêu cầu không hợp lệ.', c.headers);
+
+    const tier = ['quick', 'default', 'complex'].includes(body.tier) ? body.tier : 'default';
+    const model = tier === 'quick' ? QUICK_MODEL : (MODELS[env.MODEL] || MODELS.opus).main;
+    const params = {
+      model,
+      max_tokens: tier === 'quick' ? 1024 : tier === 'complex' ? 32000 : 20000,
+      system: GUARD + (body.json ? ' Khi được yêu cầu JSON, chỉ trả về đúng một đối tượng JSON, không thêm chữ nào khác.' : ''),
+      messages,
+    };
+    if (tier === 'complex') params.output_config = { effort: 'high' };
+
+    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 2, ...(env.TEST_BASE_URL ? { baseURL: env.TEST_BASE_URL } : {}) });
+    const enc = new TextEncoder();
+    const { readable, writable } = new TransformStream();
+    const w = writable.getWriter();
+    const send = o => w.write(enc.encode(JSON.stringify(o) + '\n'));
+
+    (async () => {
+      try {
+        const stream = client.messages.stream(params);
+        for await (const ev of stream) {
+          if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') await send({ t: 'd', v: ev.delta.text });
+        }
+        const msg = await stream.finalMessage();
+        await send({ t: 'end', truncated: msg.stop_reason === 'max_tokens', refused: msg.stop_reason === 'refusal' });
+      } catch (e) {
+        const st = e && e.status;
+        const code = st === 429 ? 'rate_limited' : st === 529 || st === 503 ? 'overloaded' : st === 413 ? 'prompt_too_large' : st === 400 && /credit|billing|balance/i.test(String(e.message)) ? 'out_of_credit' : 'server_error';
+        console.log('anthropic_error', st, String(e && e.message).slice(0, 300));
+        try { await send({ t: 'err', code, message: code === 'out_of_credit' ? 'App tạm hết lượt. Mời bạn quay lại sau.' : 'Máy chủ GPES đang bận hoặc gặp lỗi. Thử lại sau ít phút.' }); } catch {}
+      } finally { try { await w.close(); } catch {} }
+    })();
+
+    return new Response(readable, { headers: { ...c.headers, 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' } });
+  },
+};

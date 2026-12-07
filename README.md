@@ -20,3 +20,12 @@ Giao thức trường thọ hỗ trợ lối sống song song với điều tr�
 
 - Bản Đơn giản (khách): https://vietwise.github.io/thuan-gene-truong-tho/gpes/mo-app.html (mặc định mở link Đơn giản)
 - Bản Đầy đủ (chuyên gia): https://vietwise.github.io/thuan-gene-truong-tho/gpes/mo-app.html#5VK36uWkeg5zTBSGZXFr1H
+
+## Web app GPES (khách không cần tài khoản Claude)
+
+App GPES chạy thẳng trên GitHub Pages, gọi Claude qua máy chủ `gpes-worker/` giữ khoá API của chủ app.
+
+- Bản Đơn giản (gửi khách): https://vietwise.github.io/thuan-gene-truong-tho/gpes/app/
+- Bản Đầy đủ (chuyên gia): https://vietwise.github.io/thuan-gene-truong-tho/gpes/app/day-du.html
+
+Mỗi bản có logo Gene-Pro và tên riêng khi thêm vào màn hình chính ("Gene-Pro" và "GPES Đầy đủ"). Mã app giống bản Claude Artifact, thêm `claude-web.js` (thay `window.claude`) và `config.js` (địa chỉ máy chủ). Cài máy chủ: xem `gpes-worker/README.md`. Sửa app thì tăng số `CACHE` trong `gpes/app/sw.js`.
