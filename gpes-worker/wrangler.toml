@@ -1,0 +1,18 @@
+# Máy chủ nhỏ của GPES: giữ khoá API, khách không bao giờ thấy khoá.
+# Khoá đặt trong Cloudflare: Settings → Variables and Secrets → ANTHROPIC_API_KEY (loại Secret).
+name = "gpes-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Trang nào được gọi máy chủ này (cách nhau bằng dấu phẩy)
+ALLOWED_ORIGINS = "https://vietwise.github.io"
+# Đổi "opus" thành "sonnet" nếu chị muốn giảm khoảng một nửa chi phí
+MODEL = "opus"
+
+# Mỗi địa chỉ mạng tối đa 30 lượt gọi mỗi phút (một hồ sơ cần khoảng 20 lượt trong 15 phút)
+[[ratelimits]]
+name = "PER_IP"
+namespace_id = "4101"
+simple = { limit = 30, period = 60 }
