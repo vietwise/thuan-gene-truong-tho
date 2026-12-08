@@ -69,6 +69,7 @@ h1{font-family:var(--display);font-size:30px;line-height:1.2;margin:0}
 </main>
 <script>
 (function () {
+  if (!/[?&]mo=1\b/.test(location.search)) { location.replace("https://vietwise.github.io/vuon-game-hoc/app/truyen-thong/"); return; }
   var RE = /claude\.ai\/(?:code\/)?artifact\/([A-Za-z0-9_-]{8,64})/;
   var ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
