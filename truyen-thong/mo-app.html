@@ -61,34 +61,20 @@ h1{font-family:var(--display);font-size:30px;line-height:1.2;margin:0}
     </div>
     <div class="card">
       <h2>Bước 2: Mở app</h2>
-      <p style="margin:0">Chạm biểu tượng vừa thêm trên màn hình chính. App mở ngay, không cần tài khoản Claude.</p>
+      <p style="margin:0">Chạm biểu tượng vừa thêm trên màn hình chính. App mở ngay, không cần tài khoản.</p>
     </div>
     <a class="btn ghost" id="go" href="#">Chỉ mở app lần này (không thêm biểu tượng)</a>
   </section>
 
-  <section id="setup" hidden style="width:100%">
-    <form class="card" id="form" novalidate>
-      <h2>Cho biểu tượng biết mở app nào</h2>
-      <p>Mỗi người có một app riêng, với một link riêng. Trang này dùng chung cho mọi người, nên cần bạn dán link app <b>của chính bạn</b> một lần. Nhờ vậy biểu tượng trên màn hình chính sẽ mở đúng app của bạn.</p><p class="mini">Link app là link Claude đưa sau khi dựng app, dạng <code>claude.ai/artifact/…</code>. Dán xong, trang hiện nút "Mở App" và hướng dẫn thêm ra màn hình chính.</p>
-      <label for="link">Link app của bạn</label>
-      <input id="link" name="link" type="url" inputmode="url" autocomplete="off" placeholder="https://claude.ai/artifact/…">
-      <p class="err" id="err" aria-live="polite"></p>
-      <button class="btn" type="submit">Tạo biểu tượng cho app của tôi</button>
-      <p class="mini">Link chỉ nằm trên điện thoại của bạn, không gửi đi đâu. Sau khi gắn, trang này dẫn vào app riêng của bạn, nên đừng gửi nó cho người khác. Muốn giới thiệu, hãy gửi trang cài app.</p>
-    </form>
-  </section>
 </main>
 <script>
 (function () {
   var RE = /claude\.ai\/(?:code\/)?artifact\/([A-Za-z0-9_-]{8,64})/;
   var ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-  var id = decodeURIComponent((location.hash || '').slice(1)) || 'SjiK1dnWjPKB9z6DEh18Tz';
-  var open = document.getElementById('open'), setup = document.getElementById('setup');
-  function showSetup() { open.hidden = true; setup.hidden = false; }
-  if (!ID_RE.test(id)) { showSetup(); }
-  else {
-    var url = 'https://claude.ai/artifact/' + id;
+  var url = 'https://script.google.com/macros/s/AKfycbye0mDtKvrKHvQsFuIEqtQFN3KyktX_c5szNk28eIupk_Ex_f4_TRlLRNRthnYw9JFo-g/exec';
+  var open = document.getElementById('open');
+  {
     var go = document.getElementById('go'); go.href = url;
     var fromIcon = /[?&]mo=1\b/.test(location.search);
     if (fromIcon) {
@@ -100,21 +86,12 @@ h1{font-family:var(--display);font-size:30px;line-height:1.2;margin:0}
       return;
     }
     // the icon saves this address, so mark it: next time the icon opens the app directly
-    if (!fromIcon) { try { history.replaceState(null, '', location.pathname + '?mo=1' + location.hash); } catch (e) {} }
+    try { history.replaceState(null, '', location.pathname + '?mo=1'); } catch (e) {}
     open.hidden = false;
     var ua = navigator.userAgent || '';
     if (/Zalo|FBAN|FBAV|Instagram|Line\/|Messenger|Claude/i.test(ua)) document.getElementById('inapp').hidden = false;
     if (/Android/i.test(ua)) { document.getElementById('stepsIos').hidden = true; document.getElementById('stepsAndroid').hidden = false; }
   }
-  document.getElementById('form').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var v = document.getElementById('link').value.trim(), m = v.match(RE);
-    var err = document.getElementById('err');
-    if (!m) { err.textContent = 'Link chưa đúng. Link app có dạng https://claude.ai/artifact/ rồi một dãy chữ số.'; return; }
-    err.textContent = '';
-    location.hash = encodeURIComponent(m[1]);
-    location.reload();
-  });
 })();
 </script>
 </body>
