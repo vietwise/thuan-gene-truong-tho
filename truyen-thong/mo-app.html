@@ -88,7 +88,9 @@ h1{font-family:var(--display);font-size:30px;line-height:1.2;margin:0}
   function showSetup() { open.hidden = true; setup.hidden = false; }
   if (!ID_RE.test(id)) { showSetup(); }
   else {
-    var url = 'https://claude.ai/artifact/' + id;
+    // 08/12/2026: app chính thức chạy trên Google Apps Script; artifact chỉ còn là trang dẫn.
+    var APP = 'https://script.google.com/macros/s/AKfycbye0mDtKvrKHvQsFuIEqtQFN3KyktX_c5szNk28eIupk_Ex_f4_TRlLRNRthnYw9JFo-g/exec';
+    var url = id === 'SjiK1dnWjPKB9z6DEh18Tz' ? APP : 'https://claude.ai/artifact/' + id;
     var go = document.getElementById('go'); go.href = url;
     var fromIcon = /[?&]mo=1\b/.test(location.search);
     if (fromIcon) {
