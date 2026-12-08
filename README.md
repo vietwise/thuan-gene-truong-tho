@@ -21,6 +21,10 @@ Giao thức trường thọ hỗ trợ lối sống song song với điều tr�
 - Bản Đơn giản (khách): https://vietwise.github.io/thuan-gene-truong-tho/gpes/mo-app.html (mặc định mở link Đơn giản)
 - Bản Đầy đủ (chuyên gia): https://vietwise.github.io/thuan-gene-truong-tho/gpes/mo-app.html#5VK36uWkeg5zTBSGZXFr1H
 
+## Trang cài lại app với logo mới
+
+- https://vietwise.github.io/thuan-gene-truong-tho/cai-app/ (14 app công khai đã đổi logo đất sét; mỗi app một trang cài trong `cai-app/<ten-app>/mo-app.html`)
+
 ## Biểu tượng màn hình chính cho Truyền thông mạnh cho người yếu thế
 
 - https://vietwise.github.io/thuan-gene-truong-tho/truyen-thong/mo-app.html (mở artifact SjiK1dnWjPKB9z6DEh18Tz, logo bông hoa có trái tim)
