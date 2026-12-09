@@ -29,6 +29,10 @@ Giao thức trường thọ hỗ trợ lối sống song song với điều tr�
 
 - https://vietwise.github.io/thuan-gene-truong-tho/truyen-thong/mo-app.html (mở artifact SjiK1dnWjPKB9z6DEh18Tz, logo bông hoa có trái tim)
 
+## Biểu tượng màn hình chính cho App Tính điểm Tri Ân STVW
+
+- https://vietwise.github.io/thuan-gene-truong-tho/cai-app/tri-an-stvw/mo-app.html (mở artifact MZxubK7r1bhfRU3zK4iAhi, logo huy chương trái tim vàng)
+
 ## Web app GPES (khách không cần tài khoản Claude)
 
 App GPES chạy thẳng trên GitHub Pages, gọi Claude qua máy chủ `gpes-worker/` giữ khoá API của chủ app.
