@@ -133,15 +133,23 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
 #mpct{font:600 28px var(--display);color:var(--jade);font-variant-numeric:tabular-nums}
 .mbar{height:10px;border-radius:99px;background:var(--purple-soft);overflow:hidden}
 .mbar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--green) 55%,var(--gold));transition:width .6s}
-.quote{margin:6px 0 0;padding:14px 18px;border-left:4px solid var(--gold);background:var(--yellow-soft);color:var(--blue);border-radius:0 8px 8px 0;font:500 17px/1.5 var(--display);min-height:4.2em;max-width:68ch}
+.quote{position:relative;overflow:hidden;transition:opacity .45s ease,transform .45s ease;margin:6px 0 0;padding:14px 18px;border-left:4px solid var(--gold);background:var(--yellow-soft);color:var(--blue);border-radius:0 8px 8px 0;font:500 17px/1.5 var(--display);min-height:4.2em;max-width:68ch}
 .quote cite{display:block;margin-top:6px;font:600 13px var(--body);color:var(--jade)}
 .quote.in{animation:qin .8s ease}@keyframes qin{from{opacity:.15;transform:translateY(4px)}to{opacity:1;transform:none}}
+.quote.out{opacity:0;transform:translateY(-4px)}
+.quote.timed::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--gold);opacity:.85;transform-origin:left;animation:qtime var(--qdur,14s) linear forwards}
+@keyframes qtime{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#meter.busy .mbar span{position:relative;overflow:hidden}
+#meter.busy .mbar span::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.65) 50%,transparent 80%);background-size:60% 100%;background-repeat:no-repeat;animation:sheen 1.8s ease-in-out infinite}
+@keyframes sheen{from{background-position:-120% 0}to{background-position:220% 0}}
+#meter.busy #mstep::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--saffron);vertical-align:1px;animation:beat 1.2s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(.7);opacity:.45}50%{transform:scale(1.25);opacity:1}}
 .progress{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:4px;font-size:14px}
 .progress li{display:flex;align-items:center;gap:8px}.progress .st{margin-left:auto;font-size:12px;color:var(--muted)}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}
 .progress .run .dot{background:var(--saffron);animation:pulse 1.2s infinite}.progress .done .dot{background:var(--ok)}.progress .err{color:var(--danger)}.progress .err .dot{background:var(--danger)}
 @keyframes pulse{50%{opacity:.3}}
-@media(prefers-reduced-motion:reduce){.quote.in,.progress .run .dot{animation:none}.mbar span{transition:none}}
+@media(prefers-reduced-motion:reduce){.quote.in,.progress .run .dot,#meter.busy .mbar span::after{animation:none}.mbar span,.quote{transition:none}#meter.busy #mstep::before{animation:beat 2.4s ease-in-out infinite}}
 /* trống */
 .empty{position:relative;overflow:hidden;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:40px 28px 28px;max-width:760px}
 .empty::before{content:"";position:absolute;inset:0 0 auto 0;height:10px;background:linear-gradient(90deg,var(--blue) 0 20%,var(--gold) 20% 40%,var(--green) 40% 60%,var(--orange) 60% 80%,var(--red) 80%)}

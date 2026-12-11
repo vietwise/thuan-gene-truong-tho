@@ -1062,14 +1062,20 @@ ${c.health || 'Không ghi'}`, c);
   function showQuote() {
     const q = $('#quote'); if (!q) return;
     const x = qIdx % 3 === 0 ? AUTHOR_QUOTES[(qAuth++) % AUTHOR_QUOTES.length] : { t: QUOTES[(qOther++) % QUOTES.length] }; qIdx++;
-    q.classList.remove('in'); void q.offsetWidth; q.textContent = x.t;
-    if (x.by) { const c = document.createElement('cite'); c.textContent = '— ' + x.by; q.appendChild(c); }
-    q.classList.add('in');
-    clearTimeout(qTimer); qTimer = S.busy ? setTimeout(showQuote, 18000 + x.t.length * 60) : null;
+    const dur = 11000 + x.t.length * 40;
+    const put = () => {
+      q.classList.remove('in', 'out', 'timed'); void q.offsetWidth; q.textContent = x.t;
+      if (x.by) { const c = document.createElement('cite'); c.textContent = '— ' + x.by; q.appendChild(c); }
+      q.style.setProperty('--qdur', dur + 'ms'); q.classList.add('in'); if (S.busy) q.classList.add('timed');
+    };
+    // đang có câu thì mờ dần rồi mới thay, để người dùng thấy câu đổi
+    if (q.textContent && S.busy && !matchMedia('(prefers-reduced-motion: reduce)').matches) { q.classList.remove('in'); q.classList.add('out'); setTimeout(() => { if ($('#quote') === q) put(); }, 450); }
+    else put();
+    clearTimeout(qTimer); qTimer = S.busy ? setTimeout(showQuote, dur) : null;
   }
   function renderMeter() {
     const m = $('#meter'); if (!m) return;
-    m.hidden = !S.busy && !S.doneMsg;
+    m.hidden = !S.busy && !S.doneMsg; m.classList.toggle('busy', !!S.busy);
     const items = PROG.filter(p => p.key !== 'e'), w = p => p.key === 'core' ? 3 : p.key === 'cards' ? 2 : 1;
     const total = items.reduce((a, p) => a + w(p), 0) || 1;
     const done = items.reduce((a, p) => a + (p.state === 'done' ? w(p) : p.state === 'run' ? w(p) * 0.4 : 0), 0);
@@ -1079,6 +1085,7 @@ ${c.health || 'Không ghi'}`, c);
     $('#mstep').textContent = S.doneMsg || (run ? 'Đang viết: ' + run.label + ' · ' + Math.floor(el / 60) + ':' + String(el % 60).padStart(2, '0') + (run.key === 'core' || run.key === 'cards' ? ' (bước này thường 1–4 phút)' : '') : '');
     if (S.busy && !qTimer) showQuote();
     if (!$('#quote').textContent) showQuote();
+    if (!S.busy) $('#quote').classList.remove('timed');
   }
   function renderProgress() {
     renderMeter();
