@@ -16,6 +16,13 @@ Giao thức trường thọ hỗ trợ lối sống song song với điều tr�
 - Khách mở app, bấm **Nhập hồ sơ từ chuyên gia**, chọn file. Hồ sơ chỉ lưu trên điện thoại của khách.
 - Có: thẻ nhắc hôm nay (Xong / Bỏ qua hôm nay), đếm nước, 7 ngày qua, thông báo đúng giờ (khách chọn bật), lịch nhắc .ics cho Lịch điện thoại, bản tóm tắt cốt lõi, giao thức chi tiết. Chạy được khi không có mạng sau lần mở đầu.
 
+## App Pro - Thuận Gene Trường Thọ NPH (bản web)
+
+- Địa chỉ: https://vietwise.github.io/thuan-gene-truong-tho/pro/
+- Chạy bằng khoá API của chị Hồng qua máy chủ Cloudflare "tuvangene" (cùng máy chủ với GPES). Khách không cần tài khoản Claude, không thấy khoá.
+- Vẫn cần mã kích hoạt TT- để tạo hồ sơ. Một máy làm được hồ sơ cho nhiều người.
+- Mã nguồn gốc ở repo Game-hoc-Vietwise, `production/Pro Thuan Gene Truong Tho/`; dựng lại thư mục này bằng `tools/pro-web/build-pro-web.py` bên đó.
+
 ## Biểu tượng màn hình chính cho Gene-Pro Edu Solutions
 
 - Bản Đơn giản (khách): https://vietwise.github.io/thuan-gene-truong-tho/gpes/mo-app.html (mặc định mở link Đơn giản)
