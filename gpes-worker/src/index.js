@@ -84,6 +84,10 @@ export default {
     const w = writable.getWriter();
     const send = o => w.write(enc.encode(JSON.stringify(o) + '\n'));
 
+    // Claude có thể suy nghĩ hơn một phút trước chữ đầu tiên (mục phân tích gene). Không có byte nào gửi đi thì
+    // điện thoại hoặc mạng cắt kết nối. Gửi dòng "p" mỗi 10 giây để giữ kết nối; trang web bỏ qua dòng này.
+    let alive = true;
+    const beat = setInterval(() => { if (alive) send({ t: 'p' }).catch(() => { alive = false; }); }, 10000);
     (async () => {
       try {
         const stream = client.messages.stream(params);
@@ -97,7 +101,7 @@ export default {
         const code = st === 429 ? 'rate_limited' : st === 529 || st === 503 ? 'overloaded' : st === 413 ? 'prompt_too_large' : st === 400 && /credit|billing|balance/i.test(String(e.message)) ? 'out_of_credit' : 'server_error';
         console.log('anthropic_error', st, String(e && e.message).slice(0, 300));
         try { await send({ t: 'err', code, message: code === 'out_of_credit' ? 'App tạm hết lượt. Mời bạn quay lại sau.' : 'Máy chủ GPES đang bận hoặc gặp lỗi. Thử lại sau ít phút.' }); } catch {}
-      } finally { try { await w.close(); } catch {} }
+      } finally { alive = false; clearInterval(beat); try { await w.close(); } catch {} }
     })();
 
     return new Response(readable, { headers: { ...c.headers, 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' } });
