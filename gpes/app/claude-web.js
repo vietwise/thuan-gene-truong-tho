@@ -70,8 +70,21 @@
     throw fail('invalid_json', 'Kết quả không đúng định dạng. Bấm Chạy tiếp để thử lại.');
   }
 
-  const sample = (input, opts) => call(input, opts);
-  sample.json = async (input, opts) => parseJson((await call(input, Object.assign({}, opts, { json: true }))).text);
+  // Mạng điện thoại hay chập chờn: tự thử lại tối đa 3 lần khi mất kết nối hoặc máy chủ bận.
+  const RETRY = new Set(['network', 'overloaded', 'server_error', 'rate_limited']);
+  async function callRetry(input, opts) {
+    opts = opts || {};
+    for (let i = 0; ; i++) {
+      try { return await call(input, opts); }
+      catch (e) {
+        if (i >= 3 || !RETRY.has(e.code) || (opts.signal && opts.signal.aborted)) throw e;
+        await new Promise(r => setTimeout(r, [3000, 8000, 20000][i]));
+        if (opts.signal && opts.signal.aborted) throw fail('cancelled', 'Đã dừng.');
+      }
+    }
+  }
+  const sample = (input, opts) => callRetry(input, opts);
+  sample.json = async (input, opts) => parseJson((await callRetry(input, Object.assign({}, opts, { json: true }))).text);
   sample.limits = async () => ({ images: { maxCount: MAX_IMG } });
 
   const downloads = {
