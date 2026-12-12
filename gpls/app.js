@@ -351,6 +351,8 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
     try { rows = await idbTx('readonly', st => st.getAll()) || []; }
     catch (e) { S.dev = false; setBanner('Trình duyệt này không cho nhớ hồ sơ (có thể đang ở chế độ ẩn danh). ' + SAVE_NOTE); return; }
     S.dev = true; S.local = true; S.db = null;
+    // Chị chốt 12/12/2026: thông tin luôn lưu trong app, chỉ mất khi khách tự xoá. Xin trình duyệt giữ lâu dài, không tự dọn khi máy đầy.
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
     rows.forEach(x => { if (x && x.client && x.client.id) { S.store.clients[x.client.id] = x; if (!S.clients.some(c => c.id === x.client.id)) S.clients.push(x.client); } });
     S.clients.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
     setBanner('');
@@ -423,7 +425,7 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
   function localPut() {
     if (!S.store || !S.cur) return;
     const x = S.store.clients[S.cur.id] || {};
-    x.client = { ...S.cur }; x.sections = { ...S.sections }; const lg = { ...(x.log || {}), [today()]: { ...S.logDoc } }; x.log = Object.fromEntries(Object.entries(lg).sort().slice(-60));
+    x.client = { ...S.cur }; x.sections = { ...S.sections }; x.log = { ...(x.log || {}), [today()]: { ...S.logDoc } };
     S.store.clients[S.cur.id] = x;
     if (S.local && !lsWrite(S.store)) stateTxt('Trình duyệt không cho lưu — hãy tải hồ sơ (.json)');
   }
@@ -1544,6 +1546,7 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
     v.innerHTML = `<div class="cardsHead"><div><h2>${(() => { const s = now.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }); return s.charAt(0).toUpperCase() + s.slice(1); })()}</h2>${hl}
       <p class="muted small">${done}/${rs.length} việc đã xong hôm nay</p><div class="bar"><span style="width:${rs.length ? Math.round(done * 100 / rs.length) : 0}%"></span></div>
       ${wT ? `<p class="small" style="margin:8px 0 0"><b>Nước hôm nay:</b> ${wD.toLocaleString('vi-VN')} / ${wT.toLocaleString('vi-VN')} ml</p>` : ''}</div>
+      <div class="btns calTop"><button class="primary" id="icsTop" type="button">📅 Thêm nhắc giờ vào lịch điện thoại</button></div>
       ${hasP2 ? `<div class="seg" role="group" aria-label="Giai đoạn">${(core.phases || []).map(p => `<button class="${String(S.phase) === String(p.id) ? 'on' : ''}" data-ph="${esc(p.id)}">${esc(p.name || 'Giai đoạn ' + p.id)}</button>`).join('')}</div>` : ''}</div>
       <p class="legend" aria-label="Mã màu thẻ"><span class="t-thuoc"><i></i>Thuốc</span><span class="t-bosung"><i></i>Bổ sung</span><span class="t-thucpham"><i></i>Thực phẩm, thảo dược</span><span class="t-uongnuoc"><i></i>Uống nước</span><span class="t-luyentap"><i></i>Luyện tập</span><span class="t-giacngu"><i></i>Giấc ngủ, theo dõi</span></p>
       <p class="small muted">Dấu (*): với thuốc là theo đơn bác sĩ, không tự đổi liều hay ngưng; với món khác là chờ xét nghiệm hoặc bác sĩ đồng ý.</p>
@@ -1557,12 +1560,11 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
         <label class="consent"><input type="checkbox" id="icsWater" checked><span>Kèm thẻ uống nước</span></label>
         <label class="consent"><input type="checkbox" id="icsPre"><span>Báo trước 5 phút (thay vì đúng giờ)</span></label>
         <div class="btns"><button class="primary" id="icsBtn">Thêm vào lịch (.ics)</button></div>
-        <p class="small muted">iPhone: mở file vừa tải, chọn Thêm tất cả. Android hoặc máy tính: Google Calendar, Cài đặt, Nhập, chọn file. Tạo lại hồ sơ thì xoá các sự kiện cũ rồi thêm file mới.</p></div>`;
+        <p class="small muted">iPhone: bấm nút, chọn Thêm tất cả, mỗi thẻ sẽ báo đúng giờ trong app Lịch. Android: mở file vừa tải, chọn Lịch Google. Máy tính: Google Calendar, Cài đặt, Nhập, chọn file. Tạo lại hồ sơ thì xoá các sự kiện cũ rồi thêm lại.</p></div>`;
     $$('.seg button', v).forEach(b => b.addEventListener('click', () => { S.phase = b.dataset.ph; S.cur.phase = b.dataset.ph; queueSave(); renderCards(v); }));
-    $('#icsBtn', v).addEventListener('click', e => {
-      const ics = buildIcs(core, $('#icsWater', v).checked, $('#icsPre', v).checked);
-      save('lich-nhac-' + (plain(S.cur.alias || S.cur.name || 'khach').replace(/ /g, '-') || 'khach') + '.ics', ics, e.currentTarget);
-    });
+    const addCal = e => addToCalendar(buildIcs(core, $('#icsWater', v).checked, $('#icsPre', v).checked), 'lich-nhac-' + (plain(S.cur.alias || S.cur.name || 'khach').replace(/ /g, '-') || 'khach') + '.ics', e.currentTarget);
+    $('#icsBtn', v).addEventListener('click', addCal);
+    $('#icsTop', v).addEventListener('click', addCal);
     $$('input[data-rid]', v).forEach(cb => cb.addEventListener('change', async () => {
       const l = { ...S.logDoc }; if (cb.checked) l[cb.dataset.rid] = true; else delete l[cb.dataset.rid]; S.logDoc = l; S.unsaved = true;
       renderCards(v);
@@ -1610,6 +1612,15 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
     $('[data-copy]', v).addEventListener('click', async e => { try { await navigator.clipboard.writeText(docMd(kind)); e.target.textContent = 'Đã sao chép'; } catch (_) { e.target.textContent = 'Không sao chép được'; } });
     $$('.secbody table', v).forEach(t => { const w = document.createElement('div'); w.className = 'tw'; t.parentNode.insertBefore(w, t); w.appendChild(t); });
     $$('.secbody table', v).forEach(t => { const hs = $$('th', t).map(h => h.textContent.trim()); $$('tr', t).forEach(r => $$('td', r).forEach((d, i) => { if (hs[i]) d.dataset.label = hs[i]; })); });
+  }
+  // Nhắc giờ vào lịch điện thoại (chị dặn 12/12/2026). iPhone: mở thẳng file lịch để hiện "Thêm tất cả" của app Lịch; máy khác: tải file .ics kiểu text/calendar.
+  function addToCalendar(ics, filename, btn) {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ios && S.web) {
+      try { const u = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); location.assign(u); setTimeout(() => URL.revokeObjectURL(u), 60000); btn.textContent = 'Đã mở lịch: chọn Thêm tất cả'; return; } catch (e) {}
+    }
+    if (!S.downloads) { btn.textContent = 'Không tải được trong lần xem này'; return; }
+    S.downloads.save({ filename, data: ics, mimeType: 'text/calendar' }).then(() => { btn.textContent = 'Đã tải file lịch: mở file để thêm vào Lịch'; }, e => { btn.textContent = e && (e.code === 'cancelled' || e.code === 'declined') ? 'Đã huỷ' : 'Không tải được'; });
   }
   async function save(filename, data, btn) {
     if (!S.downloads) { btn.textContent = 'Không tải được trong lần xem này'; return; }
