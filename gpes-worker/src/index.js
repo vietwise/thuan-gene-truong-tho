@@ -46,6 +46,42 @@ function buildMessages(input, images) {
   return msgs;
 }
 
+function errCode(e) {
+  const st = e && e.status;
+  return st === 429 ? 'rate_limited' : st === 529 || st === 503 ? 'overloaded' : st === 413 ? 'prompt_too_large' : st === 400 && /credit|billing|balance/i.test(String(e && e.message)) ? 'out_of_credit' : 'server_error';
+}
+
+// Gói Workers miễn phí chỉ cho ~10 ms CPU mỗi lượt. Đọc từng sự kiện của Claude rồi viết lại tốn CPU theo độ dài
+// câu trả lời, nên mục dài bị Cloudflare cắt giữa chừng. Cách này chuyển nguyên luồng SSE của Claude về trang,
+// máy chủ không đọc từng sự kiện; trang tự đọc. Chèn dòng chú thích SSE ": p" mỗi 10 giây (chỉ ở ranh giới sự kiện)
+// để giữ kết nối khi Claude suy nghĩ lâu.
+async function passThrough(client, params, headers, enc) {
+  let resp;
+  try { resp = await client.messages.create({ ...params, stream: true }).asResponse(); }
+  catch (e) {
+    const code = errCode(e);
+    console.log('anthropic_error', e && e.status, String(e && e.message).slice(0, 300));
+    return jerr(e && e.status === 429 ? 429 : 502, code, code === 'out_of_credit' ? 'App tạm hết lượt. Mời bạn quay lại sau.' : 'Máy chủ GPES đang bận hoặc gặp lỗi. Thử lại sau ít phút.', headers);
+  }
+  const { readable, writable } = new TransformStream();
+  const w = writable.getWriter(), r = resp.body.getReader(), ping = enc.encode(': p\n\n');
+  let edge = true, open = true;
+  const beat = setInterval(() => { if (open && edge) w.write(ping).catch(() => { open = false; }); }, 10000);
+  (async () => {
+    try {
+      for (;;) {
+        const { value, done } = await r.read();
+        if (done) break;
+        const n = value.length;
+        edge = n >= 2 && value[n - 1] === 10 && value[n - 2] === 10;
+        await w.write(value);
+      }
+    } catch (e) { console.log('pipe_error', String(e && e.message).slice(0, 200)); }
+    finally { open = false; clearInterval(beat); try { await w.close(); } catch {} }
+  })();
+  return new Response(readable, { headers: { ...headers, 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -80,6 +116,7 @@ export default {
 
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 2, ...(env.TEST_BASE_URL ? { baseURL: env.TEST_BASE_URL } : {}) });
     const enc = new TextEncoder();
+    if (body.raw) return passThrough(client, params, c.headers, enc);
     const { readable, writable } = new TransformStream();
     const w = writable.getWriter();
     const send = o => w.write(enc.encode(JSON.stringify(o) + '\n'));
