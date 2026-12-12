@@ -1,0 +1,13 @@
+{
+ "app": "gpes-chuyen-gia",
+ "updatedAt": "2026-12-12",
+ "experts": [
+  {
+   "name": "Chuyên gia, Thạc sĩ Nhất Phương Hồng",
+   "role": "Giám đốc Trung tâm Giáo dục Cá thể hoá, Viện Giáo dục và Quản trị Nhân lực",
+   "zalo": "0977206471",
+   "fee": "Có thu phí, trao đổi khi nhắn",
+   "show": true
+  }
+ ]
+}

@@ -91,6 +91,30 @@ Markdown sạch: ##/###, bảng pipe, gạch đầu dòng ngắn, câu < 25 từ
   const S = { sample: null, db: null, uid: null, downloads: null, clients: [], cur: null, sections: {}, ctl: null, busy: false, logDoc: {}, view: null };
   const FIELDS = ['name', 'alias', 'sex', 'birth', 'grade', 'place', 'goal', 'goalChild', 'geneText', 'obsText', 'focusMin', 'likeSubj', 'hardSubj', 'interests', 'routine', 'health', 'psyText'];
   const ZALO = 'https://zalo.me/0977206471';
+  // ---------- danh sách chuyên gia để khách chọn (có phí), chị chốt 12/12/2026 ----------
+  // Chị nhập tên, số Zalo, mức phí ở tab Quản trị (Pro → Quản trị → Chuyên gia GPES), rồi đăng file chuyen-gia.json lên repo.
+  // Không hiện số Zalo trên giao diện: chỉ dùng trong link zalo.me/<số>.
+  const EXPERTS_DEF = [{ name: 'Chuyên gia, Thạc sĩ Nhất Phương Hồng', role: 'Giám đốc Trung tâm Giáo dục Cá thể hoá, Viện Giáo dục và Quản trị Nhân lực', zalo: '0977206471', fee: 'Có thu phí, trao đổi khi nhắn' }];
+  let expertsP = null;
+  const loadExperts = () => expertsP || (expertsP = fetch('chuyen-gia.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
+    const a = (j && Array.isArray(j.experts) ? j.experts : []).filter(x => x && x.name && /^\d{8,12}$/.test(String(x.zalo || '').replace(/\D/g, '')) && x.show !== false);
+    return a.length ? a : EXPERTS_DEF;
+  }).catch(() => EXPERTS_DEF));
+  async function showExperts() {
+    $('#mgr')?.remove();
+    const d = document.createElement('div'); d.id = 'mgr'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Chọn chuyên gia');
+    d.innerHTML = '<div class="mgr-in"><h2>Chọn chuyên gia để trao đổi</h2><p class="small muted">Đang tải danh sách…</p></div>';
+    document.body.appendChild(d);
+    const list = await loadExperts();
+    d.innerHTML = `<div class="mgr-in"><h2>Chọn chuyên gia để trao đổi</h2>
+      <p class="small muted">Trao đổi với người thật qua Zalo, có thu phí. Bấm Nhắn Zalo, giới thiệu tên gọi của con và điều bạn muốn hỏi. Phí và cách thanh toán chuyên gia báo khi bạn nhắn.</p>
+      <ul class="xlist">${list.map(x => `<li><div class="xinfo"><b>${esc(x.name)}</b>${x.role ? `<span class="small muted">${esc(x.role)}</span>` : ''}${x.fee ? `<span class="xfee">${esc(x.fee)}</span>` : ''}</div><a class="primary xgo" href="https://zalo.me/${esc(String(x.zalo).replace(/\D/g, ''))}" target="_blank" rel="noopener">Nhắn Zalo</a></li>`).join('')}</ul>
+      <div class="btns"><button class="ghost" id="xClose">Đóng</button></div></div>`;
+    const close = () => d.remove();
+    $('#xClose', d).addEventListener('click', close); d.addEventListener('click', e => { if (e.target === d) close(); });
+    $('#xClose', d).focus();
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-experts]'); if (b) { e.preventDefault(); showExperts(); } });
 
   // ---------- trắc nghiệm quan sát ----------
   const QUIZ = [
@@ -1453,7 +1477,7 @@ Bạn là "Chuyên gia GPES", chuyên gia AI của hệ thống Gene-Pro Edu Sol
       <div class="btns"><button class="primary" id="aSend">Gửi câu hỏi</button><button class="ghost" id="aStop" hidden>Dừng</button>${chat.length ? `<button class="link small" id="aClear">Xoá cuộc trò chuyện</button>` : ''}</div>
       <p class="small" id="aSt" role="status"></p></div>` : `<p class="small"><b>Cần mở app trong Claude và kết nối Claude để hỏi chuyên gia GPES.</b></p>${ccHtml()}`}
       <p class="small muted">Cuộc trò chuyện lưu cùng hồ sơ. Bấm "Lưu hồ sơ" để giữ file trên máy bạn.</p>
-      <div class="askzalo"><p class="small"><b>Cần trao đổi sâu hơn với người thật?</b></p><a class="ghost zalo" href="${ZALO}" target="_blank" rel="noopener">Tư vấn với Chuyên gia Nhất Phương Hồng qua Zalo (có thu phí)</a></div>
+      <div class="askzalo"><p class="small"><b>Cần trao đổi sâu hơn với người thật?</b></p><button type="button" class="ghost zalo" data-experts>Chọn chuyên gia để trao đổi qua Zalo (có phí)</button></div>
     </div>`;
     if (!can) { bindCc(() => renderMain('ask')); return; }
     const log = $('#aLog', v), q = $('#aQ', v), st = $('#aSt', v), send = $('#aSend', v), stop = $('#aStop', v);
@@ -1502,7 +1526,7 @@ Bạn là "Chuyên gia GPES", chuyên gia AI của hệ thống Gene-Pro Edu Sol
       <div class="opts">${ck('shSum', o.summary, 'Bản cho cha mẹ và Thư gửi con')}${ck('shDet', o.detail, 'Hồ sơ chi tiết')}${ck('shIn', o.inputs, 'Dữ liệu đầu vào')}</div>
       <label class="consent"><input type="checkbox" id="shConsent" ${o.consent ? 'checked' : ''}><span>Tôi là cha mẹ hoặc người giám hộ của học sinh này, hoặc đã được đồng ý, và chọn chia sẻ các phần đã đánh dấu.</span></label>
       <div class="btns"><button class="primary" id="shFile">Tải file kết quả (.html)</button></div>
-      <div class="askcta"><button class="primary" id="shAsk">${ico('chat', 'bi')} <span>Hỏi Chuyên gia GPES ngay trong app (miễn phí)</span></button><a class="ghost zalo" href="${ZALO}" target="_blank" rel="noopener">Tư vấn với Chuyên gia Nhất Phương Hồng qua Zalo (có thu phí)</a></div>
+      <div class="askcta"><button class="primary" id="shAsk">${ico('chat', 'bi')} <span>Hỏi Chuyên gia GPES ngay trong app (miễn phí)</span></button><button type="button" class="ghost zalo" data-experts>Chọn chuyên gia để trao đổi qua Zalo (có phí)</button></div>
       <p class="small" id="shStatus">App không tự gửi gì. Bạn tải file rồi tự gửi qua Zalo hoặc email.</p></div>`;
     const sync = () => { o.summary = $('#shSum').checked; o.detail = $('#shDet').checked; o.inputs = $('#shIn').checked; o.consent = $('#shConsent').checked; $('#shFile').disabled = !(o.consent && (o.summary || o.detail || o.inputs)); };
     ['#shSum', '#shDet', '#shIn', '#shConsent'].forEach(id => $(id).addEventListener('change', sync)); sync();

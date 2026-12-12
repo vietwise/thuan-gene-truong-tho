@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Chuyên gia GPES · Quản trị</title>
+<link rel="icon" href="../favicon-64.png">
+<style>
+:root{--blue:#0018F9;--gold:#F9C12D;--orange:#F96726;--green:#4E9F2E;--ink:#1d1b3a;--muted:#5d5a7a;--line:#dcdcf0;--bg:#FFFEF3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro","Segoe UI",Arial,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 6px;color:var(--blue)}
+p{margin:6px 0}.small{font-size:14px}.muted{color:var(--muted)}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+input{font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;min-height:44px;width:100%}
+.chk{display:flex;align-items:center;gap:8px;font-weight:500}.chk input{width:auto;min-height:0}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+button,.btn{font:600 15px inherit;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--blue);background:#fff;color:var(--blue);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.primary{background:var(--gold);border-color:var(--gold);color:var(--blue)}
+.danger{border-color:#c0392b;color:#c0392b}
+.steps{margin:0;padding-left:20px}.steps li{margin:4px 0}
+#msg{min-height:1.4em;font-weight:600;color:var(--green)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="small"><a href="index.html">← Về Cấp mã &amp; sổ thu</a></p>
+  <h1>Chuyên gia GPES</h1>
+  <p class="small muted">Danh sách khách thấy khi bấm "Chọn chuyên gia để trao đổi qua Zalo (có phí)" trong app GPES. Số Zalo không hiện cho khách, chỉ dùng để mở Zalo.</p>
+  <div id="list"></div>
+  <div class="btns"><button type="button" id="add">+ Thêm chuyên gia</button></div>
+  <div class="card">
+    <b>Đăng lên app cho khách thấy</b>
+    <ol class="steps small">
+      <li>Bấm <b>Sao chép nội dung</b>.</li>
+      <li>Bấm <b>Mở trang đăng trên GitHub</b> (đăng nhập tài khoản vietwise), xoá hết chữ cũ, dán nội dung vừa sao chép.</li>
+      <li>Bấm <b>Commit changes</b>. Khoảng 1–2 phút sau app GPES hiện danh sách mới.</li>
+    </ol>
+    <div class="btns"><button type="button" class="primary" id="copy">Sao chép nội dung</button><a class="btn" id="gh" href="https://github.com/vietwise/thuan-gene-truong-tho/edit/main/gpes/app/chuyen-gia.json" target="_blank" rel="noopener">Mở trang đăng trên GitHub</a><button type="button" id="dl">Tải file chuyen-gia.json</button></div>
+    <p id="msg" role="status"></p>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var LS = 'gpes.experts.draft.v1';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var list = [];
+  function save() { try { localStorage.setItem(LS, JSON.stringify(list)); } catch (e) {} }
+  function out() { return JSON.stringify({ app: 'gpes-chuyen-gia', updatedAt: new Date().toISOString().slice(0, 10), experts: list.filter(function (x) { return x.name.trim(); }).map(function (x) { return { name: x.name.trim(), role: x.role.trim(), zalo: x.zalo.replace(/\D/g, ''), fee: x.fee.trim(), show: x.show !== false }; }) }, null, 1) + '\n'; }
+  function msg(t, bad) { var m = $('#msg'); m.textContent = t; m.style.color = bad ? '#c0392b' : ''; }
+  function check() { var bad = list.filter(function (x) { return x.name.trim() && !/^\d{8,12}$/.test(x.zalo.replace(/\D/g, '')); }); return bad.length ? 'Số Zalo của ' + bad.map(function (x) { return x.name; }).join(', ') + ' chưa đúng (8–12 chữ số).' : ''; }
+  function render() {
+    $('#list').innerHTML = list.map(function (x, i) {
+      return '<div class="card"><div class="row"><label>Tên chuyên gia<input data-i="' + i + '" data-k="name" value="' + esc(x.name) + '" placeholder="Thạc sĩ Nguyễn Văn A"></label>' +
+        '<label>Số Zalo (không hiện cho khách)<input data-i="' + i + '" data-k="zalo" inputmode="tel" value="' + esc(x.zalo) + '" placeholder="09…"></label></div>' +
+        '<div class="row"><label>Chức danh, nơi làm (hiện cho khách)<input data-i="' + i + '" data-k="role" value="' + esc(x.role) + '" placeholder="Chuyên gia tâm lý giáo dục"></label>' +
+        '<label>Mức phí (hiện cho khách)<input data-i="' + i + '" data-k="fee" value="' + esc(x.fee) + '" placeholder="300.000 đ / 60 phút"></label></div>' +
+        '<div class="btns"><label class="chk"><input type="checkbox" data-i="' + i + '" data-k="show"' + (x.show !== false ? ' checked' : '') + '> Hiện cho khách</label>' +
+        (i ? '<button type="button" data-up="' + i + '">Lên trên</button>' : '') + '<button type="button" class="danger" data-del="' + i + '">Xoá</button></div></div>';
+    }).join('') || '<p class="muted">Chưa có chuyên gia nào. App sẽ hiện Chuyên gia Nhất Phương Hồng.</p>';
+  }
+  document.addEventListener('input', function (e) { var t = e.target, i = t.dataset && t.dataset.i; if (i == null) return; list[+i][t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; save(); msg(''); });
+  document.addEventListener('change', function (e) { var t = e.target; if (t.type === 'checkbox' && t.dataset.i != null) { list[+t.dataset.i].show = t.checked; save(); } });
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.dataset.del != null) { if (!t.dataset.arm) { t.dataset.arm = '1'; t.textContent = 'Bấm lần nữa để xoá'; return; } list.splice(+t.dataset.del, 1); save(); render(); }
+    else if (t.dataset.up != null) { var i = +t.dataset.up, a = list[i]; list[i] = list[i - 1]; list[i - 1] = a; save(); render(); }
+  });
+  $('#add').onclick = function () { list.push({ name: '', role: '', zalo: '', fee: '', show: true }); save(); render(); var all = document.querySelectorAll('[data-k="name"]'); all[all.length - 1].focus(); };
+  $('#copy').onclick = async function () { var b = check(); if (b) { msg(b, true); return; } try { await navigator.clipboard.writeText(out()); msg('Đã sao chép. Giờ mở trang đăng trên GitHub và dán vào.'); } catch (e) { msg('Máy không cho sao chép tự động. Hãy dùng nút Tải file.', true); } };
+  $('#dl').onclick = function () { var b = check(); if (b) { msg(b, true); return; } var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out()], { type: 'application/json' })); a.download = 'chuyen-gia.json'; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500); msg('Đã tải file. Trên GitHub có thể bấm "Upload files" để thay file này.'); };
+  var draft = null; try { draft = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) {}
+  if (Array.isArray(draft)) { list = draft; render(); }
+  else fetch('../../gpes/app/chuyen-gia.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (j) { list = (j.experts || []).map(function (x) { return { name: x.name || '', role: x.role || '', zalo: String(x.zalo || ''), fee: x.fee || '', show: x.show !== false }; }); render(); }).catch(function () { render(); });
+})();
+</script>
+</body>
+</html>
