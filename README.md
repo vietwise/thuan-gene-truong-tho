@@ -44,3 +44,8 @@ App GPES chạy thẳng trên GitHub Pages, gọi Claude qua máy chủ `gpes-wo
 - Bản Đầy đủ (chuyên gia): https://vietwise.github.io/thuan-gene-truong-tho/gpes/app/day-du.html
 
 Mỗi bản có logo Gene-Pro và tên riêng khi thêm vào màn hình chính ("Gene-Pro" và "GPES Đầy đủ"). Mã app giống bản Claude Artifact, thêm `claude-web.js` (thay `window.claude`) và `config.js` (địa chỉ máy chủ). Cài máy chủ: xem `gpes-worker/README.md`. Sửa app thì tăng số `CACHE` trong `gpes/app/sw.js`.
+
+## Biểu tượng màn hình chính cho NT Chăm sóc (Neurotech Medical)
+
+- Trang thêm biểu tượng: https://vietwise.github.io/thuan-gene-truong-tho/neurotech/mo-app.html
+- Mở app "Chăm sóc sau xét nghiệm": https://claude.ai/artifact/QCuUNnLG8Ys9Ahao5TDX1F
