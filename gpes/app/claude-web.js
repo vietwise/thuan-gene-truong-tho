@@ -24,7 +24,7 @@
       res = await fetch(API + '/sample', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ input, tier: opts.modelTier || 'default', json: !!opts.json, images }),
+        body: JSON.stringify({ input, tier: opts.modelTier || 'default', json: !!opts.json, images, raw: true }),
         signal: opts.signal
       });
     } catch (e) {
@@ -36,13 +36,30 @@
       throw fail(j.code || (res.status === 429 ? 'rate_limited' : 'server_error'), j.message || ('HTTP ' + res.status));
     }
     const reader = res.body.getReader(), dec = new TextDecoder();
-    let buf = '', text = '', done = null;
+    const sse = /event-stream/.test(res.headers.get('content-type') || '');
+    let buf = '', text = '', done = null, stop = null;
+    // Luồng SSE nguyên gốc của Claude (máy chủ chuyển thẳng, không đọc từng sự kiện)
+    const onEvent = raw => {
+      let data = '';
+      for (const ln of raw.split('\n')) if (ln.startsWith('data:')) data += ln.slice(5).trim();
+      if (!data) return;
+      let m; try { m = JSON.parse(data); } catch (_) { return; }
+      if (m.type === 'content_block_delta' && m.delta && m.delta.type === 'text_delta') { text += m.delta.text; if (opts.onText) { try { opts.onText({ text, delta: m.delta.text }); } catch (_) {} } }
+      else if (m.type === 'message_delta' && m.delta) stop = m.delta.stop_reason || stop;
+      else if (m.type === 'message_stop') done = { truncated: stop === 'max_tokens', refused: stop === 'refusal' };
+      else if (m.type === 'error') throw fail(m.error && m.error.type === 'overloaded_error' ? 'overloaded' : 'server_error', 'Máy chủ GPES đang bận hoặc gặp lỗi. Thử lại sau ít phút.', { text });
+    };
     try {
       for (;;) {
         const { value, done: end } = await reader.read();
         if (end) break;
         buf += dec.decode(value, { stream: true });
         let i;
+        if (sse) {
+          buf = buf.replace(/\r\n/g, '\n');
+          while ((i = buf.indexOf('\n\n')) >= 0) { const ev = buf.slice(0, i); buf = buf.slice(i + 2); onEvent(ev); }
+          continue;
+        }
         while ((i = buf.indexOf('\n')) >= 0) {
           const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
           if (!line) continue;
