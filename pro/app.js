@@ -472,8 +472,27 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
   }
 
   // ---------- giao diện ----------
+  // ---------- Tab Quản trị (app Exe: cấp mã kích hoạt, sổ thu, bảng giá) ----------
+  // Chị chốt 12/12/2026: tab riêng chỉ chị thấy. Nút chỉ hiện trên máy đã nạp file khoá ký ở tab đó (cờ tt.admin.v1),
+  // hoặc khi mở link riêng .../pro/#quan-tri lần đầu. Không có file khoá ký thì tab không cấp được mã nào.
+  function adminOk() { try { return localStorage.getItem('tt.admin.v1') === '1'; } catch (e) { return false; } }
+  function openAdmin() {
+    if ($('#adminPane')) return;
+    const d = document.createElement('div'); d.id = 'adminPane'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Quản trị');
+    d.innerHTML = '<div class="abar"><span>🔑 Quản trị · chỉ chị thấy</span><button type="button" id="adminClose">Đóng</button></div><iframe src="quan-tri/" title="Quản trị"></iframe>';
+    document.body.appendChild(d);
+    $('#adminClose', d).addEventListener('click', () => { d.remove(); if (location.hash === '#quan-tri') history.replaceState(null, '', location.pathname + location.search); const b = $('#adminBtn'); if (b) b.hidden = !adminOk(); });
+  }
+  function initAdmin() {
+    const b = $('#adminBtn'); if (!b) return;
+    b.hidden = !adminOk() && location.hash !== '#quan-tri';
+    b.addEventListener('click', openAdmin);
+    if (location.hash === '#quan-tri') openAdmin();
+    window.addEventListener('hashchange', () => { if (location.hash === '#quan-tri') { b.hidden = false; openAdmin(); } });
+  }
   function bindStatic() {
     initMode();
+    initAdmin();
     $('#newBtn').addEventListener('click', newClient);
     $('#mgrBtn').addEventListener('click', () => openMgr());
     $('#promptBtn').addEventListener('click', showPrompt);
