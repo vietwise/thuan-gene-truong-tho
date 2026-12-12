@@ -1776,7 +1776,39 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
       if (S.tvv.code) { try { S.tvv.pl = await tvvVerify(S.tvv.code); } catch (e) { S.tvv.pl = null; } }
     } catch (e) {}
     S.tvv.ready = true; tvvBadge(); if (!S.cur && !SIMPLE()) renderMain(); else if (S.syncGen && $('#needBox')) S.syncGen();
+    tvvPull();
   }
+  // ---------- kích hoạt trực tiếp (chị chốt 12/12/2026): khách gửi yêu cầu, chị bấm Kích hoạt trong tab Quản trị, app tự nhận mã ----------
+  const KH_API = () => (window.GPES_API || '').replace(/\/$/, '');
+  async function khPost(path, body) {
+    const r = await fetch(KH_API() + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    let o = {}; try { o = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(o.message || 'Không kết nối được máy chủ.');
+    return o;
+  }
+  async function tvvPull() {
+    if (FREE || !KH_API() || !S.tvv.id) return null;
+    try {
+      const o = await khPost('/kich-hoat/lay', { id: S.tvv.id });
+      S.tvv.pending = !!o.pending;
+      if (o.code && o.code !== S.tvv.code) {
+        const pl = await tvvVerify(o.code);
+        if (!S.tvv.pl || pl.u >= S.tvv.pl.u) { S.tvv.pl = pl; S.tvv.code = o.code; S.tvv.pending = false; await tvvSave(S.tvv); tvvBadge(); if (S.syncGen && $('#needBox')) S.syncGen(); return pl; }
+      }
+    } catch (e) {}
+    return null;
+  }
+  let khTimer = null;
+  function khWatch(on) {
+    clearInterval(khTimer); khTimer = null;
+    if (!on) return;
+    let n = 0;
+    khTimer = setInterval(async () => {
+      if (++n > 60 || !$('#mgr')) { clearInterval(khTimer); khTimer = null; return; }
+      const pl = await tvvPull(); if (pl) { clearInterval(khTimer); khTimer = null; openMgr('Chị Hồng đã kích hoạt cho bạn, dùng đến hết ' + vnd(pl.u) + '. Bạn tạo hồ sơ được rồi.'); }
+    }, 15000);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.tvv.ready && S.tvv.pending) tvvPull().then(pl => { if (pl && $('#mgr')) openMgr('Chị Hồng đã kích hoạt cho bạn, dùng đến hết ' + vnd(pl.u) + '.'); }); });
   function tvvTier() {
     const t = today(), l = S.tvv.pl;
     if (l && l.u >= t) return { k: 'paid', u: l.u, g: l.g };
@@ -1798,17 +1830,33 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
       : t.k === 'grace' ? `<p><b>Gói đã hết hạn ngày ${vnd(t.u)}.</b> App còn tạo hồ sơ được vài ngày; nhắn chuyên gia để gia hạn.</p>`
       : '<p><b>App đang khoá phần tạo hồ sơ.</b> Hồ sơ cũ vẫn xem và tải được. Nhập mã kích hoạt để mở lại.</p>';
     box.innerHTML = `<div class="mgr-in"><h2>Quản lý &amp; kích hoạt</h2>${note ? '<p class="mgr-note">' + esc(note) + '</p>' : ''}${head}
-      <div class="mgr-id"><span class="small">Mã tư vấn viên của bạn</span><b>${esc(S.tvv.id)}</b><button class="ghost small" id="mgrCopy">Sao chép</button></div>
+      <div class="mgr-id"><span class="small">Mã máy của bạn</span><b>${esc(S.tvv.id)}</b><button class="ghost small" id="mgrCopy">Sao chép</button></div>
       <label class="f"><span>Tên của bạn (để chuyên gia nhận ra)</span><input id="mgrName" maxlength="60" value="${esc(S.tvv.name)}"></label>
-      <p class="small">Các gói: ${PLANS.map(p => p[1]).join(' · ')}. Phí và cách thanh toán: <a href="${ZALO}" target="_blank" rel="noopener">nhắn Chuyên gia Nhất Phương Hồng qua Zalo</a>, gửi kèm mã tư vấn viên ở trên.</p>
+      ${KH_API() ? `<label class="f"><span>Lời nhắn (gói muốn dùng, số Zalo)</span><input id="mgrNote" maxlength="200" placeholder="Ví dụ: gói 3 tháng, Zalo 09…"></label>
+      <div class="btns"><button class="primary" id="mgrReq" type="button">${S.tvv.pending ? 'Gửi lại yêu cầu kích hoạt' : 'Gửi yêu cầu kích hoạt'}</button><button class="ghost" id="mgrClose">Đóng</button></div>
+      <p class="small" id="mgrReqMsg" aria-live="polite">${S.tvv.pending ? 'Đã gửi yêu cầu. Khi chị Hồng kích hoạt, app tự mở, bạn không cần nhập mã.' : 'Chị Hồng nhận yêu cầu và kích hoạt thẳng vào app này, bạn không cần nhập mã.'}</p>
+      <p class="small">Các gói: ${PLANS.map(p => p[1]).join(' · ')}. Phí và cách thanh toán: <a href="${ZALO}" target="_blank" rel="noopener">nhắn Chuyên gia Nhất Phương Hồng qua Zalo</a>.</p>
+      <details class="fold"><summary>Đã có mã kích hoạt? Dán vào đây</summary>` : `<p class="small">Các gói: ${PLANS.map(p => p[1]).join(' · ')}. Phí và cách thanh toán: <a href="${ZALO}" target="_blank" rel="noopener">nhắn Chuyên gia Nhất Phương Hồng qua Zalo</a>, gửi kèm mã máy ở trên.</p>`}
       <label class="f"><span>Mã kích hoạt</span><textarea id="mgrCode" rows="3" placeholder="TT-…" spellcheck="false"></textarea></label>
-      <div class="btns"><button class="primary" id="mgrGo">Kích hoạt</button><button class="ghost" id="mgrClose">Đóng</button></div><p class="small" id="mgrMsg" aria-live="polite"></p></div>`;
+      <div class="btns"><button class="${KH_API() ? 'ghost' : 'primary'}" id="mgrGo">Kích hoạt bằng mã</button>${KH_API() ? '' : '<button class="ghost" id="mgrClose">Đóng</button>'}</div><p class="small" id="mgrMsg" aria-live="polite"></p>${KH_API() ? '</details>' : ''}</div>`;
     document.body.appendChild(box);
-    const close = () => box.remove();
+    const close = () => { box.remove(); khWatch(false); };
     $('#mgrClose', box).onclick = close; box.addEventListener('click', e => { if (e.target === box) close(); });
     box.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     $('#mgrCopy', box).onclick = async e => { try { await navigator.clipboard.writeText(S.tvv.id); e.target.textContent = 'Đã sao chép'; } catch (_) {} };
     $('#mgrName', box).onchange = async e => { S.tvv.name = e.target.value.trim(); await tvvSave(S.tvv); };
+    const rq = $('#mgrReq', box);
+    if (rq) rq.onclick = async () => {
+      const nm = $('#mgrName', box).value.trim(), msg = $('#mgrReqMsg', box);
+      if (!nm) { msg.textContent = 'Ghi tên của bạn trước để chị Hồng nhận ra.'; $('#mgrName', box).focus(); return; }
+      S.tvv.name = nm; await tvvSave(S.tvv);
+      rq.disabled = true; msg.textContent = 'Đang gửi…';
+      try { await khPost('/kich-hoat/yeu-cau', { id: S.tvv.id, name: nm, note: $('#mgrNote', box).value.trim() }); S.tvv.pending = true; msg.textContent = 'Đã gửi yêu cầu. Khi chị Hồng kích hoạt, app tự mở, bạn không cần nhập mã. Có thể để app mở hoặc quay lại sau.'; rq.textContent = 'Gửi lại yêu cầu kích hoạt'; khWatch(true); }
+      catch (e) { msg.textContent = 'Chưa gửi được: ' + (e.message || 'lỗi mạng') + ' Thử lại sau ít phút hoặc nhắn chị qua Zalo.'; }
+      rq.disabled = false;
+    };
+    tvvPull().then(pl => { if (pl && document.body.contains(box)) openMgr('Chị Hồng đã kích hoạt cho bạn, dùng đến hết ' + vnd(pl.u) + '.'); });
+    if (S.tvv.pending) khWatch(true);
     $('#mgrGo', box).onclick = async () => {
       const code = $('#mgrCode', box).value;
       try { const pl = await tvvVerify(code); S.tvv.pl = pl; S.tvv.code = code.trim().replace(/\s+/g, ''); await tvvSave(S.tvv); tvvBadge(); openMgr('Đã kích hoạt đến hết ' + vnd(pl.u) + '.'); }

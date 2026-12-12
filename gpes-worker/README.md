@@ -29,3 +29,14 @@ Từ đó mỗi lần sửa thư mục `gpes-worker/` trên nhánh `main`, Cloud
 ## Chạy thử trên máy
 
 `npm install`, tạo file `.dev.vars` có `ANTHROPIC_API_KEY=...`, rồi `npx wrangler dev`.
+
+## Kích hoạt trực tiếp (12/12/2026)
+
+Khách bấm **Gửi yêu cầu kích hoạt** trong app GPLS. Chị mở tab Quản trị, thấy yêu cầu ở khung "Yêu cầu kích hoạt mới", chọn gói rồi bấm Tạo mã: máy chủ giữ mã đã ký, app của khách tự nhận (không phải gửi mã qua Zalo).
+
+- `POST /kich-hoat/yeu-cau` `{id, name, note}`: khách gửi yêu cầu (giữ 60 ngày).
+- `POST /kich-hoat/lay` `{id}`: app khách hỏi đã có mã chưa.
+- `POST /kich-hoat/cap` `{code}`: tab Quản trị gửi mã. Chỉ nhận mã có chữ ký đúng của khoá ký TT-.
+- `POST /kich-hoat/danh-sach` `{t, sig}`: xem yêu cầu đang chờ. Lời xin phải ký bằng khoá ký, trong 10 phút. Không có mật khẩu nào.
+- Dữ liệu nằm trong kho KV `KICH_HOAT`. `wrangler.toml` không ghi id: khi cài, Cloudflare tự tạo kho và gắn vào Worker. Nếu bản cài báo lỗi ở bước này, tạo kho KV trong Cloudflare (Storage & Databases → KV → Create) rồi gắn vào Worker tuvangene với tên biến `KICH_HOAT`.
+- App khác muốn kích hoạt cùng cách: thêm khoá công khai của app đó vào `src/kich-hoat.js` và tab Quản trị của chị.

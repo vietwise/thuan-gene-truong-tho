@@ -1,6 +1,7 @@
 // Máy chủ GPES: nhận yêu cầu từ trang web GPES, gọi Claude bằng khoá API của chủ app, trả chữ về dần dần.
 // Không lưu dữ liệu của khách. Khoá API nằm trong biến bí mật ANTHROPIC_API_KEY của Cloudflare.
 import Anthropic from '@anthropic-ai/sdk';
+import { kichHoat } from './kich-hoat.js';
 
 const MODELS = {
   opus: { main: 'claude-opus-5-5' },
@@ -88,6 +89,12 @@ export default {
     const c = cors(req.headers.get('origin'), env);
     if (req.method === 'OPTIONS') return new Response(null, { status: c.ok ? 204 : 403, headers: c.headers });
     if (url.pathname === '/' && req.method === 'GET') return new Response('GPES API đang chạy.', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    if (url.pathname.startsWith('/kich-hoat/') && req.method === 'POST') {
+      if (!c.ok) return jerr(403, 'forbidden_origin', 'Trang này không được phép dùng máy chủ.', {});
+      const ip = req.headers.get('cf-connecting-ip') || 'x';
+      if (env.PER_IP) { const { success } = await env.PER_IP.limit({ key: 'kh:' + ip }); if (!success) return jerr(429, 'rate_limited', 'Đang gọi quá nhanh. Thử lại sau một phút.', c.headers); }
+      return kichHoat(url.pathname, req, env, (st, o) => new Response(JSON.stringify(o), { status: st, headers: { ...c.headers, 'content-type': 'application/json', 'cache-control': 'no-store' } }));
+    }
     if (url.pathname !== '/sample' || req.method !== 'POST') return jerr(404, 'not_found', 'Không có trang này.', c.headers);
     if (!c.ok) return jerr(403, 'forbidden_origin', 'Trang này không được phép dùng máy chủ GPES.', {});
     if (!env.ANTHROPIC_API_KEY) return jerr(500, 'not_configured', 'Máy chủ GPES chưa có khoá API.', c.headers);
