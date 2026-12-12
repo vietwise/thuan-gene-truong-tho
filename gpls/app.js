@@ -1546,7 +1546,7 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
     v.innerHTML = `<div class="cardsHead"><div><h2>${(() => { const s = now.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }); return s.charAt(0).toUpperCase() + s.slice(1); })()}</h2>${hl}
       <p class="muted small">${done}/${rs.length} việc đã xong hôm nay</p><div class="bar"><span style="width:${rs.length ? Math.round(done * 100 / rs.length) : 0}%"></span></div>
       ${wT ? `<p class="small" style="margin:8px 0 0"><b>Nước hôm nay:</b> ${wD.toLocaleString('vi-VN')} / ${wT.toLocaleString('vi-VN')} ml</p>` : ''}</div>
-      <div class="btns calTop"><button class="primary" id="icsTop" type="button">📅 Thêm nhắc giờ vào lịch điện thoại</button></div>
+      <div class="btns calTop"><button class="primary" id="icsTop" type="button">${ico('today', 'bi')} <span>Thêm nhắc giờ vào lịch điện thoại</span></button></div>
       ${hasP2 ? `<div class="seg" role="group" aria-label="Giai đoạn">${(core.phases || []).map(p => `<button class="${String(S.phase) === String(p.id) ? 'on' : ''}" data-ph="${esc(p.id)}">${esc(p.name || 'Giai đoạn ' + p.id)}</button>`).join('')}</div>` : ''}</div>
       <p class="legend" aria-label="Mã màu thẻ"><span class="t-thuoc"><i></i>Thuốc</span><span class="t-bosung"><i></i>Bổ sung</span><span class="t-thucpham"><i></i>Thực phẩm, thảo dược</span><span class="t-uongnuoc"><i></i>Uống nước</span><span class="t-luyentap"><i></i>Luyện tập</span><span class="t-giacngu"><i></i>Giấc ngủ, theo dõi</span></p>
       <p class="small muted">Dấu (*): với thuốc là theo đơn bác sĩ, không tự đổi liều hay ngưng; với món khác là chờ xét nghiệm hoặc bác sĩ đồng ý.</p>
