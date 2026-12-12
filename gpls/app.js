@@ -517,7 +517,8 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
   function openAdmin() {
     if ($('#adminPane')) return;
     const d = document.createElement('div'); d.id = 'adminPane'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Quản trị');
-    d.innerHTML = '<div class="abar"><span>🔑 Quản trị · chỉ chị thấy</span><button type="button" id="adminClose">Đóng</button></div><iframe src="quan-tri/" title="Quản trị"></iframe>';
+    d.innerHTML = '<div class="abar"><span>🔑 Quản trị · chỉ chị thấy</span><span class="atabs"><button type="button" data-src="quan-tri/">Cấp mã &amp; sổ thu</button><button type="button" data-src="quan-tri/chuyen-gia.html">Chuyên gia GPES</button><button type="button" id="adminClose">Đóng</button></span></div><iframe src="quan-tri/" title="Quản trị"></iframe>';
+    d.querySelectorAll('[data-src]').forEach(b => b.addEventListener('click', () => { $('iframe', d).src = b.dataset.src; }));
     document.body.appendChild(d);
     $('#adminClose', d).addEventListener('click', () => { d.remove(); if (location.hash === '#quan-tri') history.replaceState(null, '', location.pathname + location.search); const b = $('#adminBtn'); if (b) b.hidden = !adminOk(); });
   }
