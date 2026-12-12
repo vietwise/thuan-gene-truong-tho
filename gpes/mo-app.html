@@ -85,7 +85,7 @@ h1{font-family:var(--display);font-size:30px;line-height:1.2;margin:0}
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   var id = decodeURIComponent((location.hash || '').slice(1)) || '996YZJqAdSab21v2PLQUik';
   // 07/12/2026: khách dùng web app GPES (không cần tài khoản Claude). Biểu tượng cũ chuyển sang web app.
-  var WEB = { '996YZJqAdSab21v2PLQUik': 'app/', '5VK36uWkeg5zTBSGZXFr1H': 'app/day-du.html' };
+  var WEB = { '996YZJqAdSab21v2PLQUik': 'app/', '5VK36uWkeg5zTBSGZXFr1H': 'app/?ui=full' };
   if (WEB[id]) { location.replace(WEB[id]); return; }
   var open = document.getElementById('open'), setup = document.getElementById('setup');
   function showSetup() { open.hidden = true; setup.hidden = false; }

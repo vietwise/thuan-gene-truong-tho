@@ -89,7 +89,7 @@ Markdown sạch: ##/###, bảng pipe, gạch đầu dòng ngắn, câu < 25 từ
     return '\n\n# OUTPUT LANGUAGE\nWrite ALL human-readable text (headings, tables, sentences, JSON string values, the letter to the child) in ' + window.I18N.aiName() + '. Translate the section heading given in the task into that language, keeping its number. Keep gene names, rsIDs, genotypes, [Rxx] codes, times and numbers exactly as they are. In JSON, keep enum values exactly as written in the schema (reminder "type", "stage", "chronotype.type" stay in Vietnamese).';
   };
   const S = { sample: null, db: null, uid: null, downloads: null, clients: [], cur: null, sections: {}, ctl: null, busy: false, logDoc: {}, view: null };
-  const FIELDS = ['name', 'alias', 'sex', 'birth', 'grade', 'place', 'goal', 'goalChild', 'geneText', 'obsText', 'focusMin', 'likeSubj', 'hardSubj', 'interests', 'routine', 'health'];
+  const FIELDS = ['name', 'alias', 'sex', 'birth', 'grade', 'place', 'goal', 'goalChild', 'geneText', 'obsText', 'focusMin', 'likeSubj', 'hardSubj', 'interests', 'routine', 'health', 'psyText'];
   const ZALO = 'https://zalo.me/0977206471';
 
   // ---------- trắc nghiệm quan sát ----------
@@ -165,7 +165,7 @@ Markdown sạch: ##/###, bảng pipe, gạch đầu dòng ngắn, câu < 25 từ
   const SUM_RULE = ' Chỉ giữ điều quan trọng nhất cho cha mẹ; câu ≤ 20 từ; không lặp ý giữa các phần; không gán nhãn.';
   const SUMMARY = [
     { key: 's1', title: 'Phần 1 — Con là ai khi học', pages: 0.8, ask: 'Mở bằng 2 câu: tên, tuổi, lớp và MỘT câu "con học thuận nhất khi…". Rồi "## Phần 1 — Con là ai khi học": "### 3 sở trường để dựa vào" (mỗi dòng: sở trường, vì sao, cách dùng); "### 2 điều cần nâng đỡ" (dịu dàng, có cách làm); "### Bản đồ 6 trục" bảng Trục | Ở con (6 dòng: xu hướng học, trí thông minh sở trường, hợp tác tập thể, xu thế cảm xúc, lĩnh vực có thể vượt trội, sự độc đáo) với lời dễ hiểu, không kiểu gen; một câu nhắc gene là xu hướng.' + SUM_RULE },
-    { key: 's2', title: 'Phần 2 — Một ngày học thuận', pages: 0.8, ask: '"## Phần 2 — Một ngày học thuận": bảng Giờ | Việc | Ghi chú (8–12 dòng từ thức dậy đến ngủ, gồm khung học khó vào giờ tỉnh nhất, nghỉ vận động, tắt màn hình, giờ ngủ); "### 5 cách học hiệu quả nhất với con" đánh số.' + SUM_RULE },
+    { key: 's2', title: 'Phần 2 — Một ngày học thuận gene', pages: 0.8, ask: '"## Phần 2 — Một ngày học thuận gene": bảng Giờ | Việc | Ghi chú (8–12 dòng từ thức dậy đến ngủ, gồm khung học khó vào giờ tỉnh nhất, nghỉ vận động, tắt màn hình, giờ ngủ); "### 5 cách học hiệu quả nhất với con" đánh số.' + SUM_RULE },
     { key: 's3', title: 'Phần 3 — Bố mẹ đồng hành', pages: 0.8, ask: '"## Phần 3 — Bố mẹ đồng hành": "### Nên làm mỗi ngày" 4 gạch; "### Tránh" 3–4 gạch; "### Câu nói mở lòng" 3 câu mẫu; "### Nên gặp chuyên gia khi" 2–3 gạch (nếu có dấu hiệu); 1 câu kết ấm áp.' + SUM_RULE },
     { key: 's4', title: 'Thư gửi con', pages: 0.4, ask: '"## Thư gửi con": một lá thư ngắn 120–180 từ viết cho chính người học, đúng giọng hợp tuổi (trẻ nhỏ: câu rất ngắn, hình ảnh gần gũi; tuổi teen: tôn trọng, như người bạn lớn), nói về điều đặc biệt trong cách con học, 2 bí kíp cụ thể, và lời nhắc "bộ gene là hạt giống, con là người chăm vườn". Không thuật ngữ gene khó, không kiểu gen.' },
   ];
@@ -228,6 +228,8 @@ Mong muốn của chính người học: ${c.goalChild || 'chưa ghi'}
 ${c.geneText || 'CHƯA CÓ'}
 ## Trắc nghiệm quan sát của cha mẹ/thầy cô
 ${quizText(c)}
+## Kết quả tham vấn, đánh giá tâm lý của chuyên gia tâm lý giáo dục (cha mẹ tải lên; dùng thay hoặc cùng trắc nghiệm)
+${c.psyText ? c.psyText + '\n(Nguồn này do chuyên gia đánh giá trực tiếp: tin hơn trắc nghiệm của cha mẹ khi hai nguồn lệch nhau. Không chép nguyên chẩn đoán hay điểm thang đo vào phần cho cha mẹ; diễn đạt nhẹ nhàng, không gán nhãn; dùng để chọn tầng can thiệp và phong cách học.)' : 'CHƯA CÓ'}
 Thời gian tập trung liền mạch quan sát được: ${c.focusMin ? c.focusMin + ' phút' : 'chưa ghi'}
 Môn thích: ${c.likeSubj || 'chưa ghi'} · Môn ngại: ${c.hardSubj || 'chưa ghi'}
 Sở thích, hoạt động ngoài giờ: ${c.interests || 'chưa ghi'}
@@ -311,7 +313,8 @@ ${c.health || 'Không ghi'}`, c);
     if (user) { try { S.uid = await user.id(); } catch (e) { S.uid = null; } }
     let canWrite = null;
     if (user && user.can) { try { canWrite = await user.can('data.write'); } catch (e) {} }
-    S.tvvDb = (db && S.uid && canWrite !== false) ? db : null; goMem();
+    S.tvvDb = (db && S.uid && canWrite !== false) ? db : null;
+    if (S.web) await goDevice(); else goMem();
     initTvv();
     if (!sample && S.web) setBanner('App đang bảo trì phần tạo hồ sơ. Mời bạn quay lại sau. Hồ sơ đã lưu vẫn mở và xem được.');
     else if (!sample) setBanner('Bấm Mở app để tạo hồ sơ, không cần tài khoản Claude. Hồ sơ đã lưu vẫn mở và xem được ở đây.');
@@ -319,7 +322,38 @@ ${c.health || 'Không ghi'}`, c);
   }
   const LS = 'sthl.local.v1';
   const lsRead = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } };
-  const lsWrite = o => { try { localStorage.setItem(LS, JSON.stringify(o)); return true; } catch (e) { return false; } };
+  const lsWrite = o => { if (S.dev) { devSync(); return true; } try { localStorage.setItem(LS, JSON.stringify(o)); return true; } catch (e) { return false; } };
+  // ---------- nhớ nhiều hồ sơ trên máy này (bản web, chị chốt 12/12/2026: một gia đình có nhiều con) ----------
+  // Lưu trong IndexedDB của trình duyệt, chỉ trên máy này, không gửi lên máy chủ. File .json vẫn dùng để giữ bản sao hoặc mở trên máy khác.
+  const IDB_NAME = 'gpes-ho-so', IDB_ST = 'clients';
+  let idbP = null;
+  const idb = () => idbP || (idbP = new Promise((ok, no) => {
+    if (!window.indexedDB) { no(new Error('no idb')); return; }
+    const r = indexedDB.open(IDB_NAME, 1);
+    r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(IDB_ST)) r.result.createObjectStore(IDB_ST); };
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error || new Error('idb'));
+  }));
+  const idbTx = async (mode, fn) => { const d = await idb(); return new Promise((ok, no) => { const t = d.transaction(IDB_ST, mode), st = t.objectStore(IDB_ST), out = fn(st); t.oncomplete = () => ok(out && out.result); t.onerror = () => no(t.error); t.onabort = () => no(t.error); }); };
+  function devSync() {
+    const all = JSON.parse(JSON.stringify(S.store.clients || {}));
+    idbTx('readwrite', st => { Object.entries(all).forEach(([id, x]) => st.put(x, id)); })
+      .then(() => { if (!S.dirty) stateTxt(saveTxt()); })
+      .catch(() => stateTxt('Máy này không cho nhớ hồ sơ. Hãy bấm Lưu hồ sơ ra file.'));
+  }
+  const devDel = id => idbTx('readwrite', st => { st.delete(id); }).catch(() => {});
+  async function goDevice() {
+    let rows = [];
+    try { rows = await idbTx('readonly', st => st.getAll()) || []; S.dev = true; }
+    catch (e) { S.dev = false; goMem('Trình duyệt này không cho nhớ hồ sơ (có thể đang ở chế độ ẩn danh).'); return; }
+    S.db = null; S.local = true; S.store = { clients: {} };
+    rows.forEach(x => { if (x && x.client && x.client.id) S.store.clients[x.client.id] = x; });
+    const known = new Set(S.clients.map(c => c.id));
+    Object.values(S.store.clients).forEach(x => { if (!known.has(x.client.id)) S.clients.push(x.client); });
+    S.clients.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+    setBanner('');
+    renderSidebar(); autoOpen();
+  }
+  const saveTxt = () => S.dev ? 'Đã nhớ trên máy này' : S.unsaved ? 'Chưa lưu ra file' : 'Đã lưu ra file';
   function goLocal(reason) {
     S.db = null; S.local = true;
     const st = lsRead(); S.store = st.clients ? st : { clients: {} };
@@ -335,12 +369,12 @@ ${c.health || 'Không ghi'}`, c);
     setBanner((reason ? reason + ' ' : '') + SAVE_NOTE);
     renderSidebar(); autoOpen();
   }
-  window.addEventListener('beforeunload', e => { if (S.unsaved) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if (S.unsaved && !S.dev) { e.preventDefault(); e.returnValue = ''; } });
   async function saveProfile(btn) {
     if (!S.cur) return;
     const nm = plain(S.cur.alias || S.cur.name || 'hoc-sinh').replace(/ /g, '-') || 'hoc-sinh';
     if (!S.downloads) { btn.textContent = 'Không tải được trong lần xem này'; return; }
-    try { await S.downloads.save({ filename: 'ho-so-' + nm + '-' + today() + '.json', data: exportClient() }); S.unsaved = false; stateTxt('Đã lưu ra file'); btn.classList.add('saved'); }
+    try { await S.downloads.save({ filename: 'ho-so-' + nm + '-' + today() + '.json', data: exportClient() }); S.unsaved = false; stateTxt(S.dev ? 'Đã lưu ra file, vẫn nhớ trên máy này' : 'Đã lưu ra file'); btn.classList.add('saved'); }
     catch (e) { stateTxt(e.code === 'cancelled' || e.code === 'declined' ? 'Đã huỷ' : 'Không tải được'); }
   }
   function autoOpen() {
@@ -373,6 +407,7 @@ ${c.health || 'Không ghi'}`, c);
   const stripId = c => { const o = { ...c }; delete o.id; return o; };
   function newClient() {
     if (S.busy) return;
+    flushSave();
     const id = 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const c = { id, kind: 'client', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), core: null, quiz: {} };
     FIELDS.forEach(f => c[f] = '');
@@ -385,6 +420,7 @@ ${c.health || 'Không ghi'}`, c);
   function openClient(id) {
     if (S.busy && S.cur && S.cur.id !== id) { setBanner('App đang tạo hồ sơ cho ' + (S.cur.name || 'học sinh này') + '. Đợi xong hoặc bấm Dừng.'); return; }
     const c = S.clients.find(x => x.id === id); if (!c) return;
+    if (!S.cur || S.cur.id !== id) flushSave();
     S.cur = { quiz: {}, ...c }; S.sections = {}; S.logDoc = {}; S.dirty = false;
     if (S.unsubSec) S.unsubSec(); if (S.unsubLog) S.unsubLog();
     if (S.db) {
@@ -393,12 +429,16 @@ ${c.health || 'Không ghi'}`, c);
     } else if (S.store && S.store.clients[id]) { const x = S.store.clients[id]; S.sections = { ...(x.sections || {}) }; S.logDoc = { ...((x.log || {})[today()] || {}) }; }
     location.hash = 'c-' + id; renderSidebar(); renderMain(c.core ? 'cards' : 'input');
   }
-  function queueSave() { S.dirty = true; S.unsaved = true; clearTimeout(S.saveT); stateTxt('Chưa lưu ra file'); S.saveT = setTimeout(saveNow, 1000); }
+  // Lưu ngay phần đang chờ trước khi rời hồ sơ (về trang đầu, mở hồ sơ khác, đóng trang), để không mất chữ vừa gõ.
+  function flushSave() { if (S.cur && S.dirty) { clearTimeout(S.saveT); saveNow(); } }
+  window.addEventListener('pagehide', flushSave);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
+  function queueSave() { S.dirty = true; S.unsaved = true; clearTimeout(S.saveT); stateTxt(S.dev ? 'Đang lưu…' : 'Chưa lưu ra file'); S.saveT = setTimeout(saveNow, 1000); }
   async function saveNow() {
     if (!S.cur) return;
     S.cur.updatedAt = new Date().toISOString();
     const i = S.clients.findIndex(c => c.id === S.cur.id); if (i >= 0) S.clients[i] = { ...S.cur };
-    if (!S.db) { S.dirty = false; localPut(); stateTxt(S.local ? 'Đã lưu trong trình duyệt này' : 'Chưa lưu ra file'); return; }
+    if (!S.db) { S.dirty = false; localPut(); stateTxt(S.dev ? saveTxt() : S.local ? 'Đã lưu trong trình duyệt này' : 'Chưa lưu ra file'); return; }
     try { await clientsCol().doc(S.cur.id).set(stripId(S.cur)); S.dirty = false; stateTxt('Đã lưu'); }
     catch (e) { if (e.code === 'invalid_argument') { goLocal('Tài khoản này không lưu được trên Claude.'); localPut(); } else stateTxt('Không lưu được (' + e.code + ')'); }
   }
@@ -414,7 +454,7 @@ ${c.health || 'Không ghi'}`, c);
     if (S.db) {
       try { const ref = clientsCol().doc(id); for (const k of [...DETAILED, ...SUMMARY].map(x => x.key)) await ref.collection('sections').doc(k).delete(); await ref.delete(); }
       catch (e) { setBanner('Không xoá được (' + e.code + ').'); return; }
-    } else { delete S.store.clients[id]; if (S.local) lsWrite(S.store); }
+    } else { delete S.store.clients[id]; if (S.dev) devDel(id); else if (S.local) lsWrite(S.store); }
     S.clients = S.clients.filter(c => c.id !== id); S.cur = null; location.hash = ''; renderSidebar(); renderMain();
   }
   const exportClient = () => JSON.stringify({ app: 'so-truong-hoc-tap', v: 1, gated: true, exportedAt: new Date().toISOString(), client: S.cur, sections: S.sections, log: { [today()]: S.logDoc } }, null, 1);
@@ -479,14 +519,14 @@ ${c.health || 'Không ghi'}`, c);
         <li><b>Bản cho cha mẹ</b> khoảng 3 trang, kèm <b>Thư gửi con</b>.</li>
         <li><b>Thẻ nhắc học, nghỉ, ngủ</b> theo giờ mỗi ngày, đánh dấu việc đã làm.</li></ol>
         <button class="primary" id="startBtn">Tạo hồ sơ đầu tiên</button>
-        <p class="muted small">Gene là xu hướng, không phải định mệnh. Hồ sơ không tự lưu: bấm "Lưu hồ sơ" để giữ file trên máy bạn.</p></div>`;
+        <p class="muted small">Gene là xu hướng, không phải định mệnh. ${S.dev ? 'Hồ sơ được nhớ trên máy này. Bấm "Lưu hồ sơ" để giữ thêm một file sao lưu.' : 'Hồ sơ không tự lưu: bấm "Lưu hồ sơ" để giữ file trên máy bạn.'}</p></div>`;
       $('#startBtn').addEventListener('click', newClient); return;
     }
     S.view = view || S.view || 'input';
     const c = S.cur;
     const tabs = [['input', '🧩 Đầu vào'], ['detail', '📘 Hồ sơ chi tiết'], ['summary', '👨‍👩‍👧 Bản cho cha mẹ'], ['cards', '⏰ Thẻ nhắc hôm nay'], ['ask', '💬 Hỏi chuyên gia GPES']];
     m.innerHTML = `<header class="chead"><div><h1>${esc(c.name || 'Hồ sơ mới')}${c.alias ? ' <span class="alias">(' + esc(c.alias) + ')</span>' : ''}</h1>
-      <p class="muted small" id="saveState">${S.unsaved ? 'Chưa lưu ra file' : 'Đã lưu ra file'}</p></div>
+      <p class="muted small" id="saveState">${saveTxt()}</p></div>
       <div class="btns"><button class="small" id="jsonBtn">Lưu hồ sơ</button><button class="ghost danger small" id="delBtn">${delArm[c.id] ? 'Bấm lần nữa để xoá' : 'Xoá hồ sơ'}</button></div></header>
       <nav class="tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" class="tab ${S.view === k ? 'on' : ''}" data-v="${k}" aria-selected="${S.view === k}">${t}</button>`).join('')}</nav><section id="view"></section>`;
     $$('.tab', m).forEach(b => b.addEventListener('click', () => renderMain(b.dataset.v)));
@@ -511,9 +551,12 @@ ${c.health || 'Không ghi'}`, c);
     $$('#modeSw [data-m]').forEach(b => { const on = b.dataset.m === mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   }
   function initMode() {
+    // Một app duy nhất (chị chốt 12/12/2026: gộp bản Đơn giản và Đầy đủ). Mặc định Đơn giản; nút chuyển luôn hiện, máy nhớ lựa chọn.
+    // ?ui=full hoặc ?ui=simple (link cũ day-du.html chuyển về đây) đặt sẵn giao diện.
     const def = document.body.dataset.uiDefault || 'full';
-    if (def === 'simple') { setMode('simple'); const sw = $('#modeSw'); if (sw) sw.remove(); return; }
     let mode = def; try { mode = localStorage.getItem(UI_KEY) || def; } catch (e) {}
+    const qm = (location.search.match(/[?&]ui=(full|simple)/) || [])[1];
+    if (qm) { mode = qm; try { localStorage.setItem(UI_KEY, qm); } catch (e) {} }
     setMode(mode === 'full' ? 'full' : 'simple');
     $$('#modeSw [data-m]').forEach(b => b.addEventListener('click', () => {
       if ((b.dataset.m === 'simple') === SIMPLE()) return;
@@ -562,7 +605,7 @@ ${c.health || 'Không ghi'}`, c);
   let sqI = Math.floor(Math.random() * SQ.length);
   const sqHtml = () => { const x = SQ[sqI % SQ.length]; return `<blockquote class="sq"><p>${x.t}</p>${x.by ? `<cite data-noi18n>${x.by}</cite>` : ''}</blockquote>`; };
   setInterval(() => { const b = document.querySelector('.sq'); if (!b || document.hidden) return; sqI++; b.classList.add('out'); setTimeout(() => { b.outerHTML = sqHtml(); }, 350); }, 11000);
-  function goHome() { if (S.busy) return; S.cur = null; S.view = null; location.hash = ''; renderSidebar(); renderMain(); }
+  function goHome() { if (S.busy) return; flushSave(); S.cur = null; S.view = null; location.hash = ''; renderSidebar(); renderMain(); }
   function renderSimple(view) {
     const m = $('#main');
     if (!S.cur) {
@@ -572,9 +615,9 @@ ${c.health || 'Không ghi'}`, c);
         <p class="lead">Ba bước ngắn. App viết hồ sơ cho bạn.</p>
         <ol class="s3">${STEP3.map((x, i) => `<li class="${x.c}"><span class="s3i" aria-hidden="true">${IC[x.ic]}</span><b class="s3n" aria-hidden="true">${i + 1}</b><span class="s3t">${x.t}</span></li>`).join('')}</ol>
         ${ccHtml()}
-        <button class="big" id="sStart" ${S.claudeOk ? '' : 'disabled'}><span>Bắt đầu</span>${ico('next', 'bi nx')}</button>
+        ${S.clients.length ? `<h2 class="sh">Hồ sơ trong nhà</h2><div class="slist">${S.clients.map(c => `<button class="sitem" data-id="${esc(c.id)}"><span class="cname">${esc(c.alias || c.name || '…')}</span>${c.grade ? `<span class="muted small">${esc(c.grade)}</span>` : ''}<span class="sst ${c.core ? 'ok' : ''}" aria-hidden="true">${c.core ? IC.check : '•••'}</span></button>`).join('')}</div>${S.dev ? '<p class="small muted">Các hồ sơ này được nhớ trên máy này.</p>' : ''}` : ''}
+        <button class="big" id="sStart" ${S.claudeOk ? '' : 'disabled'}><span>${S.clients.length ? 'Thêm hồ sơ cho bé khác' : 'Bắt đầu'}</span>${ico('next', 'bi nx')}</button>
         ${sqHtml()}
-        ${S.clients.length ? `<h2 class="sh">Hồ sơ đã có</h2><div class="slist">${S.clients.map(c => `<button class="sitem" data-id="${esc(c.id)}"><span class="cname">${esc(c.alias || c.name || '…')}</span><span class="sst ${c.core ? 'ok' : ''}" aria-hidden="true">${c.core ? IC.check : '•••'}</span></button>`).join('')}</div>` : ''}
         <label class="sopen">${ico('file')} <span>Mở hồ sơ đã lưu (nếu có)</span><input type="file" id="sOpen" accept="application/json,.json"></label></div>`;
       $('#sOpen').addEventListener('change', e => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value = ''; });
       $('#sStart').addEventListener('click', newClient); bindCc(() => renderSimple());
@@ -593,12 +636,13 @@ ${c.health || 'Không ghi'}`, c);
       m.innerHTML = `${head}
         <div class="stabs" role="tablist"><button role="tab" data-v="cards" class="${v === 'cards' ? 'on' : ''}" aria-selected="${v === 'cards'}">${ico('today')} Hôm nay</button><button role="tab" data-v="summary" class="${v === 'summary' ? 'on' : ''}" aria-selected="${v === 'summary'}">${ico('family')} Bản cho cha mẹ</button><button role="tab" data-v="ask" class="${v === 'ask' ? 'on' : ''}" aria-selected="${v === 'ask'}">${ico('chat')} Hỏi chuyên gia</button></div>
         <section id="view"></section>
-        <div class="ssave"><button class="big" id="sSave">${ico('file', 'bi')} <span>Lưu hồ sơ</span></button><p class="muted small" id="saveState">${S.unsaved ? 'Chưa lưu ra file' : 'Đã lưu ra file'}</p></div>
+        <div class="ssave"><button class="big" id="sSave">${ico('file', 'bi')} <span>Lưu hồ sơ</span></button><p class="muted small" id="saveState">${saveTxt()}</p></div>
         ${sqHtml()}
-        <div class="sfoot"><button class="link" id="sEdit">${ico('edit')} Sửa thông tin</button></div>`;
+        <div class="sfoot"><button class="link" id="sEdit">${ico('edit')} Sửa thông tin</button><button class="link danger" id="sDel">${delArm[c.id] ? 'Bấm lần nữa để xoá hẳn' : 'Xoá hồ sơ này'}</button></div>`;
       $('#sHome').addEventListener('click', goHome);
       $$('.stabs [data-v]', m).forEach(b => b.addEventListener('click', () => renderSimple(b.dataset.v)));
       $('#sEdit').addEventListener('click', () => renderSimple('w1'));
+      $('#sDel').addEventListener('click', () => deleteClient(c.id));
       $('#sSave').addEventListener('click', e => saveProfile(e.currentTarget));
       const box = $('#view'); if (v === 'cards') renderCards(box); else if (v === 'ask') renderAsk(box); else renderDoc(box, 'summary');
       return;
@@ -625,6 +669,22 @@ ${c.health || 'Không ghi'}`, c);
         ${note('Dữ liệu gene chỉ mình bạn thấy.')}
         ${sqHtml()}
         ${nav('Quay lại', `<button class="big" id="sNext"><span>Tiếp</span>${ico('next', 'bi nx')}</button>`)}`);
+    } else if (st === 3 && (S.qmode === 'psy' || (S.qmode !== 'quiz' && !quizScores(c.quiz).answered))) {
+      const has = !!c.psyText;
+      body = S.qmode === 'psy' || has ? card('c3', 'quiz', `<h2>Kết quả tham vấn tâm lý của con</h2>
+        <p class="small muted">Kết quả do chuyên gia tâm lý giáo dục đánh giá. Chọn file chữ, ảnh chụp hoặc PDF (nhiều file được). App chép lại để bạn xem trước khi tạo hồ sơ.</p>
+        <label class="drop bigdrop"><input type="file" id="psyFile" accept="${ACCEPT}" multiple>${ico('file', 'dico')}<span>${has ? 'Thêm file kết quả' : 'Chọn file kết quả tâm lý'}</span></label>
+        <p class="small" id="psyStatus"></p>
+        ${has ? `<p class="sok">${ico('check')} Đã đọc kết quả tâm lý.</p><details><summary>Xem và sửa nội dung đã chép</summary><label class="f"><textarea id="sPsy" rows="8">${esc(c.psyText)}</textarea></label><button class="link small" id="psyClear">Xoá kết quả này</button></details>` : ''}
+        ${note('Kết quả chỉ nằm trên máy bạn. App chỉ gửi đi khi nhờ Claude chép và phân tích.')}
+        <div class="snav"><button class="ghost back" id="sBack">Quay lại</button><button class="ghost" id="sQuiz">Trả lời thêm 20 câu</button></div>
+        ${has ? `<button class="big" id="sNext"><span>Sang bước cuối</span>${ico('next', 'bi nx')}</button>` : ''}`)
+      : card('c3', 'quiz', `<h2>Hiểu cách con học</h2>
+        <p class="lead">Chọn một trong hai cách.</p>
+        <button class="big" id="sQuiz"><span>Trả lời 20 câu hỏi (khoảng 3 phút)</span>${ico('next', 'bi nx')}</button>
+        <button class="big alt" id="sPsyGo">${ico('file', 'bi')} <span>Đã có kết quả tham vấn tâm lý: tải file lên</span></button>
+        <p class="snote plain">Kết quả của chuyên gia tâm lý giáo dục dạng chữ, ảnh chụp hoặc PDF dùng được thay cho 20 câu.</p>
+        ${nav('Quay lại', '')}`);
     } else if (st === 3) {
       const q = c.quiz || {};
       if (S.qi == null) { const f = QUIZ.findIndex((_, i) => q[i] == null); S.qi = f < 0 ? QUIZ.length - 1 : f; }
@@ -634,12 +694,13 @@ ${c.health || 'Không ghi'}`, c);
         <h2 class="qtext">${esc(QUIZ[i].t)}</h2>
         <div class="sscale" role="group">${SCALE.map((x, k) => `<button type="button" data-v="${k}" class="${q[i] === k ? 'on' : ''}" aria-pressed="${q[i] === k}">${lvl(k)}<span>${x}</span></button>`).join('')}</div>
         <div class="snav"><button class="ghost back" id="sPrev">${i ? 'Câu trước' : 'Quay lại'}</button><button class="ghost" id="sSkip">Bỏ qua câu này</button></div>
+        <p class="small center"><button class="link small" id="sPsyGo">Đã có kết quả tham vấn tâm lý? Tải file thay cho câu hỏi</button></p>
         ${n >= 10 ? '<button class="big" id="sNext">Đủ rồi, sang bước cuối</button>' : ''}`);
     } else {
       const n = quizScores(c.quiz).answered, g = !!c.geneText, cont = !!(c.core && missingKeys().length), done = c.core && !cont;
       const row = (ok, ic, inner) => `<li class="${ok ? 'ok' : ''}"><span class="ri">${ok ? IC.check : '–'}</span>${inner}</li>`;
       body = card('c4', 'spark', `<h2>Sẵn sàng tạo hồ sơ</h2>
-        <ul class="schk">${row(true, 'child', `<span class="cname">${esc(c.alias || c.name || '')}</span>`)}${row(g, 'gene', '<span>Báo cáo gene</span>')}${row(n, 'quiz', `<span>Trắc nghiệm</span> <b>${n}/${QUIZ.length}</b>`)}</ul>
+        <ul class="schk">${row(true, 'child', `<span class="cname">${esc(c.alias || c.name || '')}</span>`)}${row(g, 'gene', '<span>Báo cáo gene</span>')}${c.psyText ? row(true, 'quiz', '<span>Kết quả tham vấn tâm lý</span>') : ''}${c.psyText && !n ? '' : row(n, 'quiz', `<span>Trắc nghiệm</span> <b>${n}/${QUIZ.length}</b>`)}</ul>
         ${ccHtml()}
         ${done ? '<button class="big" id="sRes">Xem kết quả</button>' : ''}
         <button class="${done ? 'ghost' : 'big'}" id="genBtn" ${S.busy || !S.sample ? 'disabled' : ''}>${cont ? 'Chạy tiếp các mục còn thiếu' : c.core ? 'Tạo lại toàn bộ' : 'Tạo hồ sơ'}</button>
@@ -650,7 +711,7 @@ ${c.health || 'Không ghi'}`, c);
         ${nav('Quay lại', c.core && cont ? '<button class="ghost" id="sRes">Xem kết quả</button>' : '')}`);
     }
     m.innerHTML = head + dots + body;
-    const go = k => { if (k === 3) S.qi = null; renderSimple('w' + k); };
+    const go = k => { if (k === 3) { S.qi = null; if (S.wstep !== 3) S.qmode = null; } renderSimple('w' + k); };
     $('#sHome').addEventListener('click', goHome);
     $('#sNext')?.addEventListener('click', () => go(st + 1));
     $('#sBack')?.addEventListener('click', () => { if (!S.busy) go(st - 1); });
@@ -663,7 +724,14 @@ ${c.health || 'Không ghi'}`, c);
       if (!c.alias && !c.name) setTimeout(() => $('#sAlias')?.focus(), 50);
     } else if (st === 2) {
       $('#geneFile').addEventListener('change', e => e.target.files.length && readGenes([...e.target.files]));
+    } else if (st === 3 && !$('.sscale', m)) {
+      $('#sQuiz')?.addEventListener('click', () => { S.qmode = 'quiz'; S.qi = null; renderSimple('w3'); });
+      $('#sPsyGo')?.addEventListener('click', () => { S.qmode = 'psy'; renderSimple('w3'); });
+      $('#psyFile')?.addEventListener('change', e => e.target.files.length && readPsy([...e.target.files]));
+      $('#sPsy')?.addEventListener('input', e => { S.cur.psyText = e.target.value; queueSave(); });
+      $('#psyClear')?.addEventListener('click', () => { S.cur.psyText = ''; queueSave(); renderSimple('w3'); });
     } else if (st === 3) {
+      $('#sPsyGo')?.addEventListener('click', () => { S.qmode = 'psy'; renderSimple('w3'); });
       $$('.sscale [data-v]', m).forEach(b => b.addEventListener('click', () => {
         const i = S.qi; S.cur.quiz = { ...(S.cur.quiz || {}) }; S.cur.quiz[i] = +b.dataset.v; queueSave();
         $$('.sscale [data-v]', m).forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
@@ -707,7 +775,7 @@ ${c.health || 'Không ghi'}`, c);
   const STEPS = [
     { ico: '👤', name: 'Người học', done: c => !!c.name, opt: false },
     { ico: '🧬', name: 'Báo cáo gene', done: c => !!c.geneText, opt: true },
-    { ico: '📝', name: 'Trắc nghiệm', done: c => quizScores(c.quiz).answered >= 10, opt: true },
+    { ico: '📝', name: 'Trắc nghiệm', done: c => quizScores(c.quiz).answered >= 10 || !!c.psyText, opt: true },
     { ico: '🏫', name: 'Nhận xét học tập', done: c => !!c.obsText, opt: true },
     { ico: '🕒', name: 'Lịch sinh hoạt', done: c => !!c.routine, opt: true },
     { ico: '✨', name: 'Tạo hồ sơ', done: c => !!c.core, opt: false }
@@ -785,7 +853,7 @@ ${c.health || 'Không ghi'}`, c);
     const d = document.createElement('div'); d.id = 'mgr'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
     d.innerHTML = `<div class="mgr-in"><h2>🔒 Quyền riêng tư của bạn</h2>
       <ul class="small" style="padding-left:18px;display:grid;gap:6px">
-        <li><b>Lưu ở đâu:</b> app không tự lưu hồ sơ ở đâu cả. Bạn bấm Lưu hồ sơ để giữ file trên máy của bạn.</li>
+        <li><b>Lưu ở đâu:</b> ${S.dev ? 'hồ sơ của các con được nhớ ngay trong trình duyệt trên máy này, không gửi lên máy chủ nào. Xoá hồ sơ trong app là xoá khỏi máy. Bấm Lưu hồ sơ để giữ thêm file sao lưu hoặc mở trên máy khác.' : 'app không tự lưu hồ sơ ở đâu cả. Bạn bấm Lưu hồ sơ để giữ file trên máy của bạn.'}</li>
         <li><b>Không có máy chủ riêng:</b> app không có máy chủ hay cơ sở dữ liệu chung nào để gom dữ liệu người dùng.</li>
         <li><b>Gửi cho Claude để phân tích:</b> ${S.web ? 'chỉ khi bạn bấm Tạo hồ sơ hoặc hỏi chuyên gia, qua máy chủ GPES. Máy chủ GPES không lưu dữ liệu; Anthropic xử lý theo chính sách dữ liệu API của họ.' : 'chỉ khi bạn bấm Tạo hồ sơ, trong chính tài khoản của bạn, theo chính sách dữ liệu của tài khoản Claude đó.'} Bật Ẩn danh để không gửi họ tên, ngày sinh, nơi sống.</li>
         <li><b>File gốc:</b> PDF gene, học bạ được đọc trong trình duyệt; app không lưu file gốc.</li>
@@ -812,7 +880,7 @@ ${c.health || 'Không ghi'}`, c);
           <label class="consent"><input type="checkbox" id="anonChk" ${isAnon(c) ? 'checked' : ''}><span><b>Ẩn danh khi phân tích</b> (khuyên dùng): chỉ gửi tên gọi, tuổi, lớp cho Claude; không gửi họ tên, ngày sinh, nơi sống. Họ tên vẫn hiện trên hồ sơ của bạn.</span></label>
         </div>
         <div class="card" data-c="magenta"><h2>2. Báo cáo gene Genetica</h2>
-          <div class="privacy"><b>🔒 Dữ liệu gene chỉ nằm trên máy bạn.</b> App không tự lưu hồ sơ ở đâu cả: bấm Lưu hồ sơ để giữ file trên máy. File gốc được đọc ngay trong trình duyệt, app chỉ giữ bảng gene đã trích. Dữ liệu chỉ được gửi đi khi nhờ Claude phân tích. <button type="button" class="link small" id="privMore">Xem chi tiết</button></div>
+          <div class="privacy"><b>🔒 Dữ liệu gene chỉ nằm trên máy bạn.</b> ${S.dev ? 'Hồ sơ chỉ được nhớ trên máy này, không gửi lên máy chủ.' : 'App không tự lưu hồ sơ ở đâu cả: bấm Lưu hồ sơ để giữ file trên máy.'} File gốc được đọc ngay trong trình duyệt, app chỉ giữ bảng gene đã trích. Dữ liệu chỉ được gửi đi khi nhờ Claude phân tích. <button type="button" class="link small" id="privMore">Xem chi tiết</button></div>
           <p class="small muted">Tải báo cáo G-Pro hoặc gói gene trẻ em (bản Việt hoặc Anh): PDF là tốt nhất; ảnh chụp, Word, Excel, CSV cũng được. App đọc trong trình duyệt, chỉ lưu bảng gene đã trích. Không có báo cáo gene, app vẫn dựng hồ sơ từ quan sát.</p>
           <label class="drop ${gm.length >= 3 ? 'off' : ''}"><input type="file" id="geneFile" accept="${ACCEPT}" multiple ${gm.length >= 3 ? 'disabled' : ''}><span>${gm.length >= 3 ? 'Đã đủ 3 báo cáo' : 'Chọn file báo cáo gene (tối đa 3 file)'}</span></label>
           <p class="small" id="geneStatus"></p>
@@ -827,6 +895,11 @@ ${c.health || 'Không ghi'}`, c);
           <div class="row" style="margin-top:12px">${field('focusMin', 'Con tập trung liền mạch khoảng (phút)', 'num', '15')}</div>
           <div class="row">${field('likeSubj', 'Môn con thích', 'text', 'Mỹ thuật, Khoa học')}${field('hardSubj', 'Môn con ngại', 'text', 'Toán có lời văn')}</div>
           ${field('interests', 'Sở thích, hoạt động ngoài giờ', 'area', 'Lego, vẽ truyện tranh, bơi, đá bóng…', 2)}</div></div>
+        <details class="psybox" ${c.psyText ? 'open' : ''}><summary><b>Đã có kết quả tham vấn tâm lý của chuyên gia?</b> Tải lên thay cho 20 câu trên.</summary>
+          <p class="small muted">Kết quả đánh giá của chuyên gia tâm lý giáo dục: file chữ, ảnh chụp hoặc PDF (nhiều file được). Claude chép lại, bạn kiểm tra.</p>
+          <label class="drop"><input type="file" id="psyFile" accept="${ACCEPT}" multiple><span>Chọn file kết quả tâm lý</span></label>
+          <p class="small" id="psyStatus"></p>
+          ${field('psyText', 'Kết quả tâm lý đã chép (sửa được)', 'area', 'Ví dụ: Đánh giá ngày 10/2026 tại …: thang đo …, nhận định …, khuyến nghị …', 6)}</details>
       </div>
       <div class="grid2">
         <div class="card" data-c="saffron"><h2>4. Nhận xét thầy cô, kết quả học tập</h2>
@@ -858,6 +931,7 @@ ${c.health || 'Không ghi'}`, c);
     $('#geneFile').addEventListener('change', e => e.target.files.length && readGenes([...e.target.files]));
     $('#geneClear')?.addEventListener('click', () => { S.cur.geneMetas = []; S.cur.geneText = ''; queueSave(); renderMain('input'); });
     $('#obsFile').addEventListener('change', e => e.target.files.length && readDocs([...e.target.files]));
+    $('#psyFile').addEventListener('change', e => e.target.files.length && readPsy([...e.target.files]));
     $('#genBtn').addEventListener('click', () => generate(false));
     bindCc(() => renderMain('input'));
     $('#contBtn')?.addEventListener('click', () => generate(true));
@@ -986,12 +1060,14 @@ ${c.health || 'Không ghi'}`, c);
       queueSave(); renderMain('input'); renderSidebar();
     } catch (e) { const s2 = $('#geneStatus'); if (s2) s2.textContent = 'Không đọc được ' + file.name + ': ' + errText(e); }
   }
-  async function readDocs(files) {
-    const st = $('#obsStatus');
-    if (!S.sample) { st.textContent = 'Cần mở trong Claude để đọc ảnh và PDF.'; return; }
+  const readDocs = files => readInto(files, 'obsStatus', 'obsText', 'Chép lại CHÍNH XÁC thông tin học tập trong tài liệu (học bạ, sổ liên lạc, nhận xét của thầy cô, bài kiểm tra, kết quả trắc nghiệm): họ tên, lớp, năm học, điểm hoặc mức đánh giá từng môn, nhận xét nguyên văn, phẩm chất và năng lực được đánh giá, lỗi sai lặp lại trong bài kiểm tra nếu thấy. Mỗi mục một dòng. Không diễn giải, không thêm thông tin không có.');
+  // Kết quả tham vấn tâm lý của chuyên gia: dùng thay 20 câu trắc nghiệm (chị chốt 12/12/2026). Text, ảnh, PDF.
+  const readPsy = files => readInto(files, 'psyStatus', 'psyText', 'Đây là kết quả tham vấn hoặc đánh giá tâm lý của chuyên gia tâm lý giáo dục cho một trẻ. Chép lại CHÍNH XÁC: tên công cụ, trắc nghiệm hoặc thang đo đã dùng; ngày đánh giá; người hoặc đơn vị đánh giá (chỉ chức danh, đơn vị); điểm và mức của từng thang đo; nhận định và khuyến nghị nguyên văn của chuyên gia (về phong cách học, chú ý, cảm xúc, hành vi, trí nhớ, xã hội). Mỗi mục một dòng. Không diễn giải, không thêm thông tin không có. Trang không có nội dung đánh giá thì bỏ qua.');
+  async function readInto(files, stId, fieldKey, ask) {
+    const st = $('#' + stId);
+    if (!S.sample) { st.textContent = 'Cần mở app để đọc ảnh và PDF.'; return; }
     const lim = await S.sample.limits().catch(() => null), maxImg = lim?.images?.maxCount || 0;
     const texts = [], images = [], skipped = [];
-    const ask = 'Chép lại CHÍNH XÁC thông tin học tập trong tài liệu (học bạ, sổ liên lạc, nhận xét của thầy cô, bài kiểm tra, kết quả trắc nghiệm): họ tên, lớp, năm học, điểm hoặc mức đánh giá từng môn, nhận xét nguyên văn, phẩm chất và năng lực được đánh giá, lỗi sai lặp lại trong bài kiểm tra nếu thấy. Mỗi mục một dòng. Không diễn giải, không thêm thông tin không có.';
     try {
       for (const f of files) {
         st.textContent = 'Đang đọc ' + f.name + '…';
@@ -1005,9 +1081,9 @@ ${c.health || 'Không ghi'}`, c);
       for (let i = 0; i < images.length && maxImg; i += maxImg) { st.textContent = `Claude đang đọc ảnh ${i + 1}/${images.length}…`; out.push((await S.sample(ask, { images: images.slice(i, i + maxImg), modelTier: 'default' })).text); }
       if (texts.length) { st.textContent = 'Claude đang chép…'; out.push((await S.sample(ask + '\n\nVăn bản:\n' + texts.join('\n\n').slice(0, 200000), { modelTier: 'default' })).text); }
       if (images.length && !maxImg) skipped.push('Lần xem này không gửi được ảnh cho Claude, hãy gõ tay.');
-      if (out.length) { S.cur.obsText = [S.cur.obsText, ...out].filter(Boolean).join('\n\n'); queueSave(); renderMain('input'); }
-      const s2 = $('#obsStatus'); if (s2) s2.textContent = (out.length ? 'Đã chép xong. Kiểm tra lại.' : 'Không có gì để chép.') + (skipped.length ? ' ' + skipped.join(' ') : '');
-    } catch (e) { const s2 = $('#obsStatus'); if (s2) s2.textContent = errText(e); }
+      if (out.length) { S.cur[fieldKey] = [S.cur[fieldKey], ...out].filter(Boolean).join('\n\n'); queueSave(); if (SIMPLE() && S.view === 'w3') renderSimple('w3'); else renderMain('input'); }
+      const s2 = $('#' + stId); if (s2) s2.textContent = (out.length ? 'Đã chép xong. Kiểm tra lại.' : 'Không có gì để chép.') + (skipped.length ? ' ' + skipped.join(' ') : '');
+    } catch (e) { const s2 = $('#' + stId); if (s2) s2.textContent = errText(e); }
   }
   // ---------- Kết nối Claude ----------
   const INAPP = /Zalo|FBAN|FBAV|FB_IAB|Instagram|Line\/|Messenger|TikTok/i.test(navigator.userAgent || '');
@@ -1015,7 +1091,7 @@ ${c.health || 'Không ghi'}`, c);
   const WEB_APP = 'https://vietwise.github.io/thuan-gene-truong-tho/gpes/app/';
   function ccHtml() {
     if (S.claudeOk || S.web) return '';
-    const url = esc(WEB_APP + (document.body.dataset.uiDefault === 'simple' ? '' : 'day-du.html'));
+    const url = esc(WEB_APP + (SIMPLE() ? '' : '?ui=full'));
     return `<div class="cc" id="ccBox"><a class="big btnlink" id="ccOpen" href="${url}" target="_blank" rel="noopener">${ico('next', 'bi')} <span>Mở app để tạo hồ sơ</span></a>
       <p class="small">Không cần tài khoản Claude. App mở trong trình duyệt, chạy được cả trên điện thoại.</p>
       <div class="ccbtns"><button class="ghost" id="ccCopy">Sao chép link</button></div>
@@ -1099,7 +1175,7 @@ ${c.health || 'Không ghi'}`, c);
     if (S.busy || !S.sample || !S.cur) return;
     if (!tvvOk()) { openMgr('Phần tạo hồ sơ đang khoá vì gói đã hết hạn.'); return; }
     const c = S.cur;
-    if (!c.geneText && !quizScores(c.quiz).answered && !c.obsText) { $('#progress').innerHTML = '<li class="err">Cần ít nhất một trong ba: báo cáo gene, trắc nghiệm quan sát, hoặc nhận xét học tập.</li>'; return; }
+    if (!c.geneText && !quizScores(c.quiz).answered && !c.obsText && !c.psyText) { $('#progress').innerHTML = '<li class="err">Cần ít nhất một nguồn: báo cáo gene, trắc nghiệm quan sát (hoặc kết quả tham vấn tâm lý), hoặc nhận xét học tập.</li>'; return; }
     S.busy = true; S.doneMsg = ''; S.ctl = new AbortController(); PROG.length = 0; S.runStart = Date.now();
     $('#genBtn').disabled = true; $('#stopBtn').hidden = false; renderShare();
     clearInterval(S.tick); S.tick = setInterval(renderMeter, 1000); keepAwake(true);
