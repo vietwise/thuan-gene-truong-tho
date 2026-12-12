@@ -16,3 +16,7 @@ MODEL = "opus"
 name = "PER_IP"
 namespace_id = "4101"
 simple = { limit = 30, period = 60 }
+
+# Lưu nhật ký Worker (Cloudflare → tuvangene → Observability/Logs) để tìm vì sao khách bị ngắt
+[observability]
+enabled = true
