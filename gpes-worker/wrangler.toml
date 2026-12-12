@@ -20,3 +20,8 @@ simple = { limit = 30, period = 60 }
 # Lưu nhật ký Worker (Cloudflare → tuvangene → Observability/Logs) để tìm vì sao khách bị ngắt
 [observability]
 enabled = true
+
+# Kích hoạt trực tiếp app GPLS (12/12/2026): giữ yêu cầu kích hoạt đang chờ và mã đã ký, không giữ hồ sơ khách.
+# Không ghi id: khi cài, Cloudflare tự tạo kho KV tên "tuvangene-kich-hoat" và gắn vào Worker.
+[[kv_namespaces]]
+binding = "KICH_HOAT"
