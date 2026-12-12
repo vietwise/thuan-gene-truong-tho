@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NT Chăm sóc</title>
+<meta name="apple-mobile-web-app-title" content="NT Chăm sóc">
+<meta name="application-name" content="NT Chăm sóc">
+<meta name="theme-color" content="#1f4fae">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
+<style>
+:root{--blue:#1f4fae;--deep:#163d8c;--red:#c93a22;--ink:#14213d;--mute:#4f5b73;--line:#d9dfea;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--deep);color:#fff;font:16px/1.55 "Be Vietnam Pro","Segoe UI",Arial,sans-serif}
+.wrap{max-width:520px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-left,0px));display:grid;gap:20px;justify-items:center;text-align:center}
+img.logo{width:132px;height:132px;border-radius:28px;box-shadow:0 10px 28px rgba(0,0,0,.3)}
+h1{font-size:28px;line-height:1.2;margin:0}.by{opacity:.9;font-size:15px;margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 26px;border-radius:14px;background:#fff;color:var(--deep);font-weight:700;text-decoration:none}
+.btn.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.85);font-weight:600;min-height:44px}
+.card{background:#fff;color:var(--ink);border-radius:18px;padding:18px;text-align:left;display:grid;gap:10px;width:100%;border-left:6px solid #E04B32}
+.card h2{font-size:19px;margin:0;color:var(--blue)}.card ol{margin:0;padding-left:20px;display:grid;gap:6px}
+.k{font-weight:700;color:var(--red)}.mini{font-size:14px;color:var(--mute);margin:0}
+.warn{margin:0;background:#fdecea;color:#8c1d18;border-radius:10px;padding:10px 12px;font-size:15px}
+a:focus-visible{outline:3px solid #f5c451;outline-offset:2px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <img class="logo" src="icon-512.png" alt="Biểu tượng NT Chăm sóc của Neurotech Medical" width="132" height="132">
+  <h1>NT Chăm sóc</h1>
+  <p class="by">Chăm sóc sau xét nghiệm · Neurotech Medical</p>
+  <p class="status" id="status" aria-live="polite" hidden>Đang mở app…</p>
+  <div class="card" id="pin">
+    <h2>Bước 1: Thêm biểu tượng ra màn hình chính</h2>
+    <p class="warn" id="inapp" hidden>Anh chị đang mở trang này trong Zalo, Facebook hoặc app khác. Chạm <span class="k">⋯</span> hoặc <span class="k">⋮</span>, chọn <b>Mở bằng Safari</b> (Android: <b>Mở bằng Chrome</b>), rồi làm các bước dưới.</p>
+    <ol id="stepsIos">
+      <li>Chạm nút <span class="k">Chia sẻ</span> (ô vuông có mũi tên lên) ở thanh dưới của Safari.</li>
+      <li>Chọn <span class="k">Thêm vào MH chính</span>.</li>
+      <li>Kiểm tra tên là <b>NT Chăm sóc</b> và hình là logo này, rồi bấm <b>Thêm</b>.</li>
+    </ol>
+    <ol id="stepsAndroid" hidden>
+      <li>Chạm <span class="k">⋮</span> ở góc trên của Chrome.</li>
+      <li>Chọn <span class="k">Thêm vào màn hình chính</span> rồi bấm <b>Thêm</b>.</li>
+    </ol>
+    <p class="mini">Thêm xong, chạm biểu tượng là vào thẳng app. Lần đầu có thể cần đăng nhập Claude.</p>
+  </div>
+  <a class="btn" id="go" href="https://claude.ai/artifact/QCuUNnLG8Ys9Ahao5TDX1F">Mở app ngay</a>
+</main>
+<script>
+(function () {
+  var url = 'https://claude.ai/artifact/QCuUNnLG8Ys9Ahao5TDX1F';
+  if (/[?&]mo=1\b/.test(location.search)) {
+    document.getElementById('pin').hidden = true;
+    document.getElementById('status').hidden = false;
+    location.replace(url);
+    return;
+  }
+  try { history.replaceState(null, '', location.pathname + '?mo=1'); } catch (e) {}
+  var ua = navigator.userAgent || '';
+  if (/Zalo|FBAN|FBAV|Instagram|Line\/|Messenger|Claude/i.test(ua)) document.getElementById('inapp').hidden = false;
+  if (/Android/i.test(ua)) { document.getElementById('stepsIos').hidden = true; document.getElementById('stepsAndroid').hidden = false; }
+})();
+</script>
+</body>
+</html>
