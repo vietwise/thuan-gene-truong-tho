@@ -1123,15 +1123,29 @@ ${c.health || 'Không ghi'}`, c);
       await saveSection('d06', remindersMd(core));
       const todo = [...DETAILED.filter(d => !d.local), ...SUMMARY].filter(d => !cont || !S.sections[d.key]);
       todo.forEach(d => setProg(d.key, label(d), 'wait'));
-      for (const d of todo) {
-        if (sig.aborted) throw { code: 'cancelled' };
-        setProg(d.key, label(d), 'run');
-        const extra = d.key.startsWith('s') ? '\n\n# HỒ SƠ CHI TIẾT ĐÃ VIẾT (để tóm tắt nhất quán)\n' + DETAILED.map(x => S.sections[x.key] || '').join('\n\n').slice(0, 120000) : '';
-        const r = await S.sample(sectionPrompt(d, core, extra), { modelTier: 'default', signal: sig, cache: false });
-        await saveSection(d.key, citeFix(r.text.trim()) + (r.truncated ? '\n\n*(Mục này bị cắt ngắn — bấm "Viết lại".)*' : ''));
-        setProg(d.key, label(d), 'done');
+      // 12/12/2026: một mục rớt mạng không làm dừng cả hồ sơ; viết tiếp các mục sau, rồi tự thử lại các mục lỗi thêm 2 vòng.
+      const SOFT = ['network', 'overloaded', 'server_error', 'rate_limited', 'invalid_json'];
+      let lastErr = null, left = todo;
+      for (let round = 0; round < 3 && left.length; round++) {
+        if (round) { await new Promise(r => setTimeout(r, round * 15000)); }
+        const failed = [];
+        for (const d of left) {
+          if (sig.aborted) throw { code: 'cancelled' };
+          setProg(d.key, label(d), 'run');
+          const extra = d.key.startsWith('s') ? '\n\n# HỒ SƠ CHI TIẾT ĐÃ VIẾT (để tóm tắt nhất quán)\n' + DETAILED.map(x => S.sections[x.key] || '').join('\n\n').slice(0, 120000) : '';
+          try {
+            const r = await S.sample(sectionPrompt(d, core, extra), { modelTier: 'default', signal: sig, cache: false });
+            await saveSection(d.key, citeFix(r.text.trim()) + (r.truncated ? '\n\n*(Mục này bị cắt ngắn — bấm "Viết lại".)*' : ''));
+            setProg(d.key, label(d), 'done');
+          } catch (e) {
+            if (sig.aborted || !e || !SOFT.includes(e.code)) throw e;
+            lastErr = e; failed.push(d); setProg(d.key, label(d), 'err');
+          }
+        }
+        left = failed;
       }
       await saveNow();
+      if (left.length) throw lastErr;
       S.doneMsg = 'Xong. Mở tab Hồ sơ chi tiết, Bản cho cha mẹ hoặc Thẻ nhắc hôm nay.';
     } catch (e) {
       const run = PROG.find(p => p.state === 'run'); if (run) run.state = 'err';
