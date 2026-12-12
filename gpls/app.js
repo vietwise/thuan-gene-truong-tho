@@ -659,6 +659,7 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
     check: svg('0 0 24 24', '<path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3"/>'),
     home: svg('0 0 24 24', '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z" stroke="currentColor" stroke-width="2"/>'),
     lock: svg('0 0 24 24', '<rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" stroke="currentColor" stroke-width="2"/>'),
+    cal: svg('0 0 24 24', '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13.5v3.2l2 1.3" stroke="currentColor" stroke-width="2"/>'),
     today: svg('0 0 24 24', '<circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="2"/>'),
     family: svg('0 0 24 24', '<path d="M7 3h8l4 4v14H7z" stroke="currentColor" stroke-width="2"/><path d="M10 11h6M10 15h6M10 7h3" stroke="currentColor" stroke-width="2"/>'),
     file: svg('0 0 24 24', '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="2"/><path d="M14 3v5h5M12 17v-6M9 14l3-3 3 3" stroke="currentColor" stroke-width="2"/>'),
@@ -1546,7 +1547,7 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
     v.innerHTML = `<div class="cardsHead"><div><h2>${(() => { const s = now.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }); return s.charAt(0).toUpperCase() + s.slice(1); })()}</h2>${hl}
       <p class="muted small">${done}/${rs.length} việc đã xong hôm nay</p><div class="bar"><span style="width:${rs.length ? Math.round(done * 100 / rs.length) : 0}%"></span></div>
       ${wT ? `<p class="small" style="margin:8px 0 0"><b>Nước hôm nay:</b> ${wD.toLocaleString('vi-VN')} / ${wT.toLocaleString('vi-VN')} ml</p>` : ''}</div>
-      <div class="btns calTop"><button class="primary" id="icsTop" type="button">${ico('today', 'bi')} <span>Thêm nhắc giờ vào lịch điện thoại</span></button></div>
+      <div class="btns calTop"><button class="primary" id="icsTop" type="button">${ico('cal', 'bi')} <span>Thêm nhắc giờ vào lịch điện thoại</span></button></div>
       ${hasP2 ? `<div class="seg" role="group" aria-label="Giai đoạn">${(core.phases || []).map(p => `<button class="${String(S.phase) === String(p.id) ? 'on' : ''}" data-ph="${esc(p.id)}">${esc(p.name || 'Giai đoạn ' + p.id)}</button>`).join('')}</div>` : ''}</div>
       <p class="legend" aria-label="Mã màu thẻ"><span class="t-thuoc"><i></i>Thuốc</span><span class="t-bosung"><i></i>Bổ sung</span><span class="t-thucpham"><i></i>Thực phẩm, thảo dược</span><span class="t-uongnuoc"><i></i>Uống nước</span><span class="t-luyentap"><i></i>Luyện tập</span><span class="t-giacngu"><i></i>Giấc ngủ, theo dõi</span></p>
       <p class="small muted">Dấu (*): với thuốc là theo đơn bác sĩ, không tự đổi liều hay ngưng; với món khác là chờ xét nghiệm hoặc bác sĩ đồng ý.</p>
