@@ -1,5 +1,5 @@
 // GPLS: lấy bản mới từ mạng trước, mất mạng mới dùng bản đã lưu. Sửa app thì tăng số phiên bản.
-const CACHE = 'gpls-web-v4';
+const CACHE = 'gpls-web-v6';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
