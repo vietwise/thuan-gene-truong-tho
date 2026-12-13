@@ -528,6 +528,9 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
     const pb = $('#promptBtn'); if (pb) pb.hidden = b.hidden;
     b.addEventListener('click', openAdmin);
     if (location.hash === '#quan-tri') openAdmin();
+    // App đã cài trên iPhone không gõ được #quan-tri và không chung bộ nhớ với Safari: chạm logo 5 lần liền để mở tab Quản trị.
+    const lg = $('#logoSvg'); let tc = 0, tt = 0;
+    if (lg) lg.addEventListener('click', () => { const n = Date.now(); tc = n - tt < 1500 ? tc + 1 : 1; tt = n; if (tc >= 5) { tc = 0; b.hidden = false; const pb = $('#promptBtn'); if (pb) pb.hidden = false; openAdmin(); } });
     window.addEventListener('hashchange', () => { if (location.hash === '#quan-tri') { b.hidden = false; const pb = $('#promptBtn'); if (pb) pb.hidden = false; openAdmin(); } });
   }
   function bindStatic() {
