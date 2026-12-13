@@ -1629,8 +1629,8 @@ Bạn là "Chuyên gia GPES", chuyên gia AI của hệ thống Gene-Pro Edu Sol
     if (l) { const g = new Date(l.u + 'T12:00:00'); g.setDate(g.getDate() + GRACE); if (g.toISOString().slice(0, 10) >= t) return { k: 'grace', u: l.u }; }
     return { k: 'off', u: l ? l.u : '' };
   }
-  // Chị chốt 06/12/2026: dùng app luôn, không cần kích hoạt. Muốn thu phí thì đặt FREE = false (kích hoạt trực tiếp như GPLS đã sẵn).
-  const FREE = true;
+  // Chị chốt 13/12/2026: bật kích hoạt như GPLS, khách miễn phí đến hết PROMO_END (31/01/2027), sau đó gửi yêu cầu để chị kích hoạt.
+  const FREE = false;
   const tvvOk = () => FREE || !S.tvv.ready || tvvTier().k !== 'off';
   const vnd = s => s ? s.split('-').reverse().join('/') : '';
   function tvvBadge() { if (FREE) { const b = $('#mgrBtn'); if (b) b.hidden = true; return; } const t = tvvTier(); $('#mgrBtn').textContent = T('Quản lý & kích hoạt') + (t.k === 'off' ? ' · ' + T('đã hết hạn') : t.k === 'grace' ? ' · ' + T('sắp khoá') : ''); }
