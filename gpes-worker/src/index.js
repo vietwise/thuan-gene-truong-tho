@@ -47,10 +47,19 @@ function buildMessages(input, images) {
   return msgs;
 }
 
+// 14/12/2026: tách rõ lỗi hết tiền / chạm hạn mức chi tháng / khoá sai, trước đây đều thành "server_error" nên app
+// cứ thử lại mãi mà mục nào cũng lỗi.
 function errCode(e) {
-  const st = e && e.status;
-  return st === 429 ? 'rate_limited' : st === 529 || st === 503 ? 'overloaded' : st === 413 ? 'prompt_too_large' : st === 400 && /credit|billing|balance/i.test(String(e && e.message)) ? 'out_of_credit' : 'server_error';
+  const st = e && e.status, msg = String(e && e.message);
+  if (st === 429) return 'rate_limited';
+  if (st === 529 || st === 503) return 'overloaded';
+  if (st === 413) return 'prompt_too_large';
+  if (st === 401 || st === 403) return 'bad_key';
+  if (st === 400 && /credit|billing|balance|usage limit|spend/i.test(msg)) return 'out_of_credit';
+  return 'server_error';
 }
+const errDetail = e => ((e && e.status) || 'x') + ' ' + String((e && e.error && e.error.error && e.error.error.type) || (e && e.name) || '').slice(0, 40);
+const errMsg = code => code === 'out_of_credit' ? 'App tạm hết lượt. Mời bạn quay lại sau.' : code === 'bad_key' ? 'Khoá API của máy chủ GPES không dùng được.' : 'Máy chủ GPES đang bận hoặc gặp lỗi. Thử lại sau ít phút.';
 
 // Gói Workers miễn phí chỉ cho ~10 ms CPU mỗi lượt. Đọc từng sự kiện của Claude rồi viết lại tốn CPU theo độ dài
 // câu trả lời, nên mục dài bị Cloudflare cắt giữa chừng. Cách này chuyển nguyên luồng SSE của Claude về trang,
@@ -62,7 +71,7 @@ async function passThrough(client, params, headers, enc) {
   catch (e) {
     const code = errCode(e);
     console.log('anthropic_error', e && e.status, String(e && e.message).slice(0, 300));
-    return jerr(e && e.status === 429 ? 429 : 502, code, code === 'out_of_credit' ? 'App tạm hết lượt. Mời bạn quay lại sau.' : 'Máy chủ GPES đang bận hoặc gặp lỗi. Thử lại sau ít phút.', headers);
+    return new Response(JSON.stringify({ code, message: errMsg(code), detail: errDetail(e) }), { status: e && e.status === 429 ? 429 : 502, headers: { ...headers, 'content-type': 'application/json' } });
   }
   const { readable, writable } = new TransformStream();
   const w = writable.getWriter(), r = resp.body.getReader(), ping = enc.encode(': p\n\n');
@@ -141,10 +150,9 @@ export default {
         const msg = await stream.finalMessage();
         await send({ t: 'end', truncated: msg.stop_reason === 'max_tokens', refused: msg.stop_reason === 'refusal' });
       } catch (e) {
-        const st = e && e.status;
-        const code = st === 429 ? 'rate_limited' : st === 529 || st === 503 ? 'overloaded' : st === 413 ? 'prompt_too_large' : st === 400 && /credit|billing|balance/i.test(String(e.message)) ? 'out_of_credit' : 'server_error';
-        console.log('anthropic_error', st, String(e && e.message).slice(0, 300));
-        try { await send({ t: 'err', code, message: code === 'out_of_credit' ? 'App tạm hết lượt. Mời bạn quay lại sau.' : 'Máy chủ GPES đang bận hoặc gặp lỗi. Thử lại sau ít phút.' }); } catch {}
+        const code = errCode(e);
+        console.log('anthropic_error', e && e.status, String(e && e.message).slice(0, 300));
+        try { await send({ t: 'err', code, message: errMsg(code), detail: errDetail(e) }); } catch {}
       } finally { alive = false; clearInterval(beat); try { await w.close(); } catch {} }
     })();
 

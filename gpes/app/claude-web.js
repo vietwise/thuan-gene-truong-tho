@@ -13,6 +13,15 @@
 
   function fail(code, message, extra) { const e = new Error(message || code); e.code = code; return Object.assign(e, extra || {}); }
 
+  // iPhone: khi tắt màn hình hoặc chuyển sang app khác, Safari ngắt mọi kết nối của trang. Lỗi lúc đó không phải
+  // do máy chủ; chờ trang hiện lại rồi mới gọi tiếp, không tính là một lần thử (14/12/2026).
+  const waitVisible = () => !document.hidden ? Promise.resolve() : new Promise(r => {
+    const f = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', f); r(); } };
+    document.addEventListener('visibilitychange', f);
+  });
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); });
+
   async function call(input, opts) {
     opts = opts || {};
     const images = [];
@@ -20,6 +29,8 @@
       images.push({ media_type: im.type && /^image\/(jpeg|png|webp|gif)$/.test(im.type) ? im.type : 'image/jpeg', data: await b64(im) });
     }
     let res;
+    const t0 = Date.now();
+    const wasHidden = () => document.hidden || hiddenAt >= t0;
     try {
       res = await fetch(API + '/sample', {
         method: 'POST',
@@ -29,11 +40,11 @@
       });
     } catch (e) {
       if (opts.signal && opts.signal.aborted) throw fail('cancelled', 'Đã dừng.');
-      throw fail('network', 'Không kết nối được máy chủ GPES. Kiểm tra mạng rồi thử lại.');
+      throw fail('network', 'Không kết nối được máy chủ GPES. Kiểm tra mạng rồi thử lại.', { hidden: wasHidden() });
     }
     if (!res.ok || !res.body) {
       let j = {}; try { j = await res.json(); } catch (_) {}
-      throw fail(j.code || (res.status === 429 ? 'rate_limited' : 'server_error'), j.message || ('HTTP ' + res.status));
+      throw fail(j.code || (res.status === 429 ? 'rate_limited' : 'server_error'), j.message || ('HTTP ' + res.status), { detail: j.detail || ('HTTP ' + res.status) });
     }
     const reader = res.body.getReader(), dec = new TextDecoder();
     const sse = /event-stream/.test(res.headers.get('content-type') || '');
@@ -47,7 +58,10 @@
       if (m.type === 'content_block_delta' && m.delta && m.delta.type === 'text_delta') { text += m.delta.text; if (opts.onText) { try { opts.onText({ text, delta: m.delta.text }); } catch (_) {} } }
       else if (m.type === 'message_delta' && m.delta) stop = m.delta.stop_reason || stop;
       else if (m.type === 'message_stop') done = { truncated: stop === 'max_tokens', refused: stop === 'refusal' };
-      else if (m.type === 'error') throw fail(m.error && m.error.type === 'overloaded_error' ? 'overloaded' : 'server_error', 'Máy chủ GPES đang bận hoặc gặp lỗi. Thử lại sau ít phút.', { text });
+      else if (m.type === 'error') {
+        const et = (m.error && m.error.type) || 'error';
+        throw fail(et === 'overloaded_error' ? 'overloaded' : et === 'rate_limit_error' ? 'rate_limited' : 'server_error', 'Máy chủ GPES đang bận hoặc gặp lỗi. Thử lại sau ít phút.', { text, detail: et });
+      }
     };
     try {
       for (;;) {
@@ -66,15 +80,15 @@
           let m; try { m = JSON.parse(line); } catch (_) { continue; }
           if (m.t === 'd') { text += m.v; if (opts.onText) { try { opts.onText({ text, delta: m.v }); } catch (_) {} } }
           else if (m.t === 'end') done = m;
-          else if (m.t === 'err') throw fail(m.code || 'server_error', m.message, { text });
+          else if (m.t === 'err') throw fail(m.code || 'server_error', m.message, { text, detail: m.detail });
         }
       }
     } catch (e) {
       if (opts.signal && opts.signal.aborted) throw fail('cancelled', 'Đã dừng.', { text });
       if (e.code) throw e;
-      throw fail('network', 'Mất kết nối giữa chừng. Bấm Chạy tiếp để làm nốt.', { text });
+      throw fail('network', 'Mất kết nối giữa chừng. Bấm Chạy tiếp để làm nốt.', { text, hidden: wasHidden(), detail: 'cut' });
     }
-    if (!done) throw fail('network', 'Mất kết nối giữa chừng. Bấm Chạy tiếp để làm nốt.', { text });
+    if (!done) throw fail('network', 'Mất kết nối giữa chừng. Bấm Chạy tiếp để làm nốt.', { text, hidden: wasHidden(), detail: 'no_end' });
     if (done.refused) throw fail('refused', 'Claude từ chối nội dung này.', { text });
     return { text, truncated: !!done.truncated };
   }
@@ -88,14 +102,20 @@
   }
 
   // Mạng điện thoại hay chập chờn: tự thử lại tối đa 3 lần khi mất kết nối hoặc máy chủ bận.
+  // Hạn mức lượt/phút của Claude (rate_limited) cần chờ lâu hơn để hạn mức hồi lại.
   const RETRY = new Set(['network', 'overloaded', 'server_error', 'rate_limited']);
   async function callRetry(input, opts) {
     opts = opts || {};
-    for (let i = 0; ; i++) {
+    for (let i = 0, free = 0; ; i++) {
+      await waitVisible();
+      if (opts.signal && opts.signal.aborted) throw fail('cancelled', 'Đã dừng.');
       try { return await call(input, opts); }
       catch (e) {
-        if (i >= 3 || !RETRY.has(e.code) || (opts.signal && opts.signal.aborted)) throw e;
-        await new Promise(r => setTimeout(r, [3000, 8000, 20000][i]));
+        if (opts.signal && opts.signal.aborted) throw e;
+        // lỗi vì màn hình tắt / chuyển app: chờ mở lại rồi thử, không tính lượt (tối đa 20 lần)
+        if (e.hidden && free < 20) { free++; i--; continue; }
+        if (i >= 3 || !RETRY.has(e.code)) throw e;
+        await new Promise(r => setTimeout(r, (e.code === 'rate_limited' ? [20000, 40000, 60000] : [3000, 8000, 20000])[i]));
         if (opts.signal && opts.signal.aborted) throw fail('cancelled', 'Đã dừng.');
       }
     }
@@ -115,6 +135,7 @@
 
   window.claude = {
     web: true,
+    waitVisible,
     async use(name) {
       if (name === 'sample') return API ? sample : null;
       if (name === 'downloads') return downloads;
