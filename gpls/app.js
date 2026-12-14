@@ -1755,7 +1755,7 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
 
   // ---------- quản lý & kích hoạt (mã ký ECDSA P-256 từ app Exe của chuyên gia, kiểm ngay trên máy) ----------
   const TVV_PUB = { kty: 'EC', x: 'lz9PJpw4OsGT7uC4CN_bNfqCFD6vSn6DXFPNEComR_k', y: 'q4mOaiMWGZJn6528v5rko_grw9YVxFSVba-cXMi1V8Y', crv: 'P-256' };
-  const PROMO_END = '2026-11-30', GRACE = 7, TVV_LS = 'gttt.tvv.v1';
+  const PROMO_END = '2027-01-31', GRACE = 7, TVV_LS = 'gttt.tvv.v1';
   const PLANS = [['tv1', 'Tư vấn viên 1 tháng'], ['tv6', 'Tư vấn viên 6 tháng'], ['tv12', 'Tư vấn viên 12 tháng']];
   S.tvv = { id: '', name: '', code: '', pl: null, ready: false };
   const tvvDoc = () => S.tvvDb ? S.tvvDb.collection('data/users/' + S.uid).doc('__tvv') : null;
