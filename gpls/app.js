@@ -520,7 +520,7 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
     d.innerHTML = '<div class="abar"><span>🔑 Quản trị · chỉ chị thấy</span><span class="atabs"><button type="button" data-src="quan-tri/">Cấp mã &amp; sổ thu</button><button type="button" data-src="quan-tri/chuyen-gia.html">Chuyên gia GPES</button><button type="button" id="adminClose">Đóng</button></span></div><iframe src="quan-tri/" title="Quản trị"></iframe>';
     d.querySelectorAll('[data-src]').forEach(b => b.addEventListener('click', () => { $('iframe', d).src = b.dataset.src; }));
     document.body.appendChild(d);
-    $('#adminClose', d).addEventListener('click', () => { d.remove(); if (location.hash === '#quan-tri') history.replaceState(null, '', location.pathname + location.search); const b = $('#adminBtn'); if (b) b.hidden = !adminOk(); });
+    $('#adminClose', d).addEventListener('click', () => { d.remove(); ownerRefresh(); if (location.hash === '#quan-tri') history.replaceState(null, '', location.pathname + location.search); const b = $('#adminBtn'); if (b) b.hidden = !adminOk(); });
   }
   function initAdmin() {
     const b = $('#adminBtn'); if (!b) return;
@@ -1770,6 +1770,26 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
     if (pl.i !== S.tvv.id) throw new Error('Mã này dành cho tư vấn viên khác. Mã của bạn là ' + S.tvv.id + '.');
     return pl;
   }
+  // Chủ app (chị Hồng): máy đã nạp file khoá ký ở tab Quản trị. Không tin riêng cờ tt.admin.v1 (ai cũng tự đặt được):
+  // lấy khoá ký trong bộ nhớ tab Quản trị, ký thử một chuỗi rồi xác minh bằng khoá công khai TVV_PUB. Đúng thì không bao giờ hỏi mã.
+  async function ownerCheck() {
+    try {
+      const all = JSON.parse(localStorage.getItem('tt.exe.store.v1') || '{}');
+      const v = Object.keys(all).filter(k => /\/__licensekey$/.test(k)).map(k => all[k]).find(o => o && o.jwk && o.jwk.d);
+      if (!v || v.jwk.x !== TVV_PUB.x || v.jwk.y !== TVV_PUB.y) return false;
+      const alg = { name: 'ECDSA', namedCurve: 'P-256' }, h = { name: 'ECDSA', hash: 'SHA-256' };
+      const sk = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: v.jwk.x, y: v.jwk.y, d: v.jwk.d }, alg, false, ['sign']);
+      const pk = await crypto.subtle.importKey('jwk', TVV_PUB, alg, false, ['verify']);
+      const msg = new TextEncoder().encode('chu-app:' + Date.now() + ':' + Math.random());
+      return await crypto.subtle.verify(h, pk, await crypto.subtle.sign(h, sk, msg), msg);
+    } catch (e) { return false; }
+  }
+  async function ownerRefresh() {
+    const o = await ownerCheck(); if (o === !!S.tvv.owner) return;
+    S.tvv.owner = o; if (!S.tvv.ready) return;
+    tvvBadge(); if (S.syncGen && $('#needBox')) S.syncGen(); else if (!S.cur && !S.busy && !SIMPLE()) renderMain();
+  }
+  window.addEventListener('storage', e => { if (e.key === 'tt.exe.store.v1' || e.key === 'tt.admin.v1') ownerRefresh(); });
   async function tvvSave(v) { const o = { kind: 'tvv', id: v.id, name: v.name || '', code: v.code || '', updatedAt: new Date().toISOString() }; if (S.tvvDb) await tvvDoc().set(o); else { try { localStorage.setItem(TVV_LS, JSON.stringify(o)); } catch (e) {} } }
   async function initTvv() {
     try {
@@ -1779,6 +1799,7 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
       Object.assign(S.tvv, { id: v.id, name: v.name || '', code: v.code || '' });
       if (S.tvv.code) { try { S.tvv.pl = await tvvVerify(S.tvv.code); } catch (e) { S.tvv.pl = null; } }
     } catch (e) {}
+    S.tvv.owner = await ownerCheck();
     S.tvv.ready = true; tvvBadge(); if (!S.cur && !SIMPLE()) renderMain(); else if (S.syncGen && $('#needBox')) S.syncGen();
     tvvPull();
   }
@@ -1791,7 +1812,7 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
     return o;
   }
   async function tvvPull() {
-    if (FREE || !KH_API() || !S.tvv.id) return null;
+    if (FREE || S.tvv.owner || !KH_API() || !S.tvv.id) return null;
     try {
       const o = await khPost('/kich-hoat/lay', { id: S.tvv.id });
       S.tvv.pending = !!o.pending;
@@ -1814,6 +1835,7 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.tvv.ready && S.tvv.pending) tvvPull().then(pl => { if (pl && $('#mgr')) openMgr('Chị Hồng đã kích hoạt cho bạn, dùng đến hết ' + vnd(pl.u) + '.'); }); });
   function tvvTier() {
+    if (S.tvv.owner) return { k: 'owner' };
     const t = today(), l = S.tvv.pl;
     if (l && l.u >= t) return { k: 'paid', u: l.u, g: l.g };
     if (t <= PROMO_END) return { k: 'promo', u: PROMO_END };
@@ -1824,10 +1846,20 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
   const FREE = false;
   const tvvOk = () => FREE || !S.tvv.ready || tvvTier().k !== 'off';
   const vnd = s => s ? s.split('-').reverse().join('/') : '';
-  function tvvBadge() { if (FREE) { const b = $('#mgrBtn'); if (b) b.hidden = true; return; } const t = tvvTier(); $('#mgrBtn').textContent = T('Quản lý & kích hoạt') + (t.k === 'off' ? ' · ' + T('đã hết hạn') : t.k === 'grace' ? ' · ' + T('sắp khoá') : ''); }
+  function tvvBadge() { if (FREE) { const b = $('#mgrBtn'); if (b) b.hidden = true; return; } const t = tvvTier(); $('#mgrBtn').textContent = T('Quản lý & kích hoạt') + (t.k === 'owner' ? ' · ' + T('chủ app') : t.k === 'off' ? ' · ' + T('đã hết hạn') : t.k === 'grace' ? ' · ' + T('sắp khoá') : ''); }
   function openMgr(note) {
     $('#mgr')?.remove();
     const box = document.createElement('div'); box.id = 'mgr'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Quản lý và kích hoạt');
+    if (S.tvv.owner) {
+      box.innerHTML = '<div class="mgr-in"><h2>Quản lý &amp; kích hoạt</h2><p><b>Máy của chủ app.</b> Máy này đã nạp file khoá ký nên app mở hết, không cần mã kích hoạt.</p><p class="small">Kích hoạt cho khách: mở tab Quản trị, mục Cấp mã &amp; sổ thu.</p><div class="btns"><button class="primary" id="mgrAdmin" type="button">Mở tab Quản trị</button><button class="ghost" id="mgrClose" type="button">Đóng</button></div></div>';
+      document.body.appendChild(box);
+      const close = () => box.remove();
+      $('#mgrClose', box).onclick = close; box.addEventListener('click', e => { if (e.target === box) close(); });
+      box.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+      $('#mgrAdmin', box).onclick = () => { close(); openAdmin(); };
+      $('#mgrAdmin', box).focus();
+      return;
+    }
     const t = tvvTier(), days = u => Math.round((new Date(u + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5);
     const head = t.k === 'paid' ? `<p><b>Đang dùng: ${esc((PLANS.find(p => p[0] === t.g) || [, 'Gói tư vấn viên'])[1])}</b>, đến hết ${vnd(t.u)} (còn ${days(t.u)} ngày).</p>`
       : t.k === 'promo' ? `<p><b>Giai đoạn dùng thử:</b> miễn phí đến hết ${vnd(PROMO_END)} (còn ${days(t.u)} ngày).</p>`
