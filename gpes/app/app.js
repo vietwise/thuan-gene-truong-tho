@@ -1159,9 +1159,12 @@ ${c.health || 'Không ghi'}`, c);
   }
   function errText(e) {
     if (e?.code === 'not_granted') { S.claudeOk = false; try { localStorage.removeItem('gpe.cc.v1'); } catch (_) {} }
-    const m = { not_granted: 'Bạn chưa cho phép app dùng Claude. Tải lại trang, bấm Tạo hồ sơ và chọn Cho phép.', rate_limited: 'Đang quá nhiều lượt gọi Claude hoặc hết hạn mức. Thử lại sau ít phút.', image_rejected: 'Ảnh không đọc được.', prompt_too_large: 'Tài liệu quá dài. Hãy tải ít file hơn.', cancelled: 'Đã dừng.', refused: 'Claude từ chối nội dung này.', session_expired: 'Cần đăng nhập lại Claude.', network: 'Không kết nối được máy chủ GPES. Kiểm tra mạng rồi thử lại.', server_error: 'Máy chủ GPES đang bận hoặc gặp lỗi. Thử lại sau ít phút.', overloaded: 'Claude đang quá tải. Thử lại sau ít phút.', out_of_credit: 'App tạm hết lượt. Mời bạn quay lại sau.', invalid_json: 'Kết quả không đúng định dạng. Thử lại một lần nữa.', sampling_disabled: 'Tổ chức của tài khoản Claude này đã tắt tính năng cho app gọi Claude. Hãy dùng tài khoản Claude cá nhân.' };
-    return m[e?.code] || ('Có lỗi: ' + (e?.message || e?.code || e));
+    const m = { not_granted: 'Bạn chưa cho phép app dùng Claude. Tải lại trang, bấm Tạo hồ sơ và chọn Cho phép.', rate_limited: 'Đang quá nhiều lượt gọi Claude hoặc hết hạn mức. Thử lại sau ít phút.', image_rejected: 'Ảnh không đọc được.', prompt_too_large: 'Tài liệu quá dài. Hãy tải ít file hơn.', cancelled: 'Đã dừng.', refused: 'Claude từ chối nội dung này.', session_expired: 'Cần đăng nhập lại Claude.', network: 'Không kết nối được máy chủ GPES. Kiểm tra mạng rồi thử lại.', server_error: 'Máy chủ GPES đang bận hoặc gặp lỗi. Thử lại sau ít phút.', overloaded: 'Claude đang quá tải. Thử lại sau ít phút.', out_of_credit: 'App tạm hết lượt (hết tiền hoặc chạm hạn mức chi tháng của khoá API). Mời bạn quay lại sau.', bad_key: 'Khoá API của máy chủ GPES không dùng được.', invalid_json: 'Kết quả không đúng định dạng. Thử lại một lần nữa.', sampling_disabled: 'Tổ chức của tài khoản Claude này đã tắt tính năng cho app gọi Claude. Hãy dùng tài khoản Claude cá nhân.' };
+    return (m[e?.code] || ('Có lỗi: ' + (e?.message || e?.code || e))) + (e?.code ? ' [' + e.code + (e.detail ? ' · ' + e.detail : '') + ']' : '');
   }
+  // mã lỗi ngắn cạnh từng mục lỗi, để biết nguyên nhân thật (14/12/2026)
+  const errTag = e => e?.code ? ' (' + e.code + (e.detail ? ' · ' + e.detail : '') + ')' : '';
+  const waitVisible = () => (window.claude && window.claude.waitVisible) ? window.claude.waitVisible() : Promise.resolve();
 
   // ---------- tạo hồ sơ ----------
   const missingKeys = () => [...DETAILED.filter(d => !d.local), ...SUMMARY].map(d => d.key).filter(k => !S.sections[k]);
@@ -1206,7 +1209,7 @@ ${c.health || 'Không ghi'}`, c);
     const pct = S.doneMsg ? 100 : Math.min(100, Math.round(done * 100 / total));
     $('#mpct').textContent = pct + '%'; $('#mfill').style.width = pct + '%'; m.querySelector('.mbar').setAttribute('aria-valuenow', pct);
     const run = items.find(p => p.state === 'run'), el = S.runStart ? Math.floor((Date.now() - S.runStart) / 1000) : 0;
-    $('#mstep').textContent = S.doneMsg || (run ? 'Đang viết: ' + run.label + ' · ' + Math.floor(el / 60) + ':' + String(el % 60).padStart(2, '0') + (run.key === 'core' || run.key === 'cards' ? ' (bước này thường 1–4 phút)' : '') : '');
+    $('#mstep').textContent = S.doneMsg || (S.busy && document.hidden ? 'Tạm dừng khi tắt màn hình hoặc chuyển app. Mở lại app để chạy tiếp.' : '') || (run ? 'Đang viết: ' + run.label + ' · ' + Math.floor(el / 60) + ':' + String(el % 60).padStart(2, '0') + (run.key === 'core' || run.key === 'cards' ? ' (bước này thường 1–4 phút)' : '') : '');
     if (S.busy && !qTimer) showQuote();
     if (!$('#quote').textContent) showQuote();
     if (!S.busy) $('#quote').classList.remove('timed');
@@ -1249,21 +1252,24 @@ ${c.health || 'Không ghi'}`, c);
       todo.forEach(d => setProg(d.key, label(d), 'wait'));
       // 12/12/2026: một mục rớt mạng không làm dừng cả hồ sơ; viết tiếp các mục sau, rồi tự thử lại các mục lỗi thêm 2 vòng.
       const SOFT = ['network', 'overloaded', 'server_error', 'rate_limited', 'invalid_json'];
-      let lastErr = null, left = todo;
+      // 14/12/2026: lỗi liền hai mục thì nghỉ 45 giây cho máy chủ/hạn mức hồi lại, thay vì làm rớt cả loạt mục sau.
+      let lastErr = null, left = todo, streak = 0;
       for (let round = 0; round < 3 && left.length; round++) {
-        if (round) { await new Promise(r => setTimeout(r, round * 15000)); }
+        if (round) { await new Promise(r => setTimeout(r, round * 30000)); }
         const failed = [];
         for (const d of left) {
           if (sig.aborted) throw { code: 'cancelled' };
+          if (streak >= 2) { await new Promise(r => setTimeout(r, 45000)); if (sig.aborted) throw { code: 'cancelled' }; }
+          await waitVisible();
           setProg(d.key, label(d), 'run');
           const extra = d.key.startsWith('s') ? '\n\n# HỒ SƠ CHI TIẾT ĐÃ VIẾT (để tóm tắt nhất quán)\n' + DETAILED.map(x => S.sections[x.key] || '').join('\n\n').slice(0, 120000) : '';
           try {
             const r = await S.sample(sectionPrompt(d, core, extra), { modelTier: 'default', signal: sig, cache: false });
             await saveSection(d.key, citeFix(r.text.trim()) + (r.truncated ? '\n\n*(Mục này bị cắt ngắn — bấm "Viết lại".)*' : ''));
-            setProg(d.key, label(d), 'done');
+            setProg(d.key, label(d), 'done'); streak = 0;
           } catch (e) {
             if (sig.aborted || !e || !SOFT.includes(e.code)) throw e;
-            lastErr = e; failed.push(d); setProg(d.key, label(d), 'err');
+            lastErr = e; failed.push(d); streak++; setProg(d.key, label(d) + errTag(e), 'err');
           }
         }
         left = failed;
