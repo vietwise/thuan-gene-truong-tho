@@ -11,8 +11,8 @@ ALLOWED_ORIGINS = "https://vietwise.github.io"
 # Đổi "opus" thành "sonnet" nếu chị muốn giảm khoảng một nửa chi phí
 MODEL = "opus"
 # Thu phí 99.000 đ mỗi hồ sơ (chị chốt 15/12/2026). Máy chủ chỉ kiểm lượt từ ngày này (giờ Việt Nam).
-# Để trống = chưa kiểm. Chị đồng ý bật thì ghi "2027-02-01" (hết dùng thử 31/01/2027).
-THU_PHI_TU = ""
+# Chị chốt 17/12/2026: kiểm từ 01/02/2027 (hết dùng thử 31/01/2027). Để trống = không kiểm.
+THU_PHI_TU = "2027-02-01"
 
 # Mỗi địa chỉ mạng tối đa 30 lượt gọi mỗi phút (một hồ sơ cần khoảng 20 lượt trong 15 phút)
 [[ratelimits]]
