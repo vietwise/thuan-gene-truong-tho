@@ -596,7 +596,7 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
       m.innerHTML = `<div class="empty">${LOGO_SVG().replace('id="logoSvg"', 'class="hero"')}
         <h1>Giao thức trường thọ cá thể hoá</h1>
         <p class="homelead">Công cụ của tư vấn viên: nhập thông tin của khách, app viết giao thức riêng cho từng người.</p>
-        ${tvvOk() ? '' : '<p class="callout warn small lockline"><b>Gói đã hết hạn.</b> Hồ sơ cũ vẫn mở và xem được; muốn tạo hồ sơ mới cần nhập mã kích hoạt. <button type="button" class="link small" id="homeLock">Nhập mã kích hoạt</button></p>'}
+        ${tvvOk() ? '' : '<p class="callout warn small lockline"><b>Hết lượt tạo hồ sơ.</b> Hồ sơ cũ vẫn mở và xem được; mỗi hồ sơ mới 99.000 đ. <button type="button" class="link small" id="homeLock">Mua lượt hồ sơ</button></p>'}
         <div class="btns homebtns"><button class="primary" id="startBtn">Tạo hồ sơ đầu tiên</button><label class="ghost homeopen"><input type="file" id="homeOpen" accept="application/json,.json">Mở hồ sơ đã lưu</label></div>
         <p class="small"><b>Cần nhập:</b> báo cáo gene Genetica (nếu có), kết quả xét nghiệm và khám sức khoẻ, tình trạng sức khoẻ, lối sống hiện tại, thực phẩm đang dùng, mục tiêu của chính chủ. <b>App dựng cho từng khách:</b></p>
         <ol class="steps"><li><b>Giao thức chi tiết</b> khoảng 20 trang theo khung SBIA: phân tích hệ thống, 3 chuyên gia đề xuất và phản biện, giao thức thống nhất, lịch ngày, đánh giá toa đang dùng, hồ sơ gene, siêu gene trường thọ, phenotype, biomarker.</li>
@@ -806,7 +806,7 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
       body = card('c4', 'spark', `<h1 class="wh">${ready ? 'Sẵn sàng tạo hồ sơ' : 'Còn thiếu thông tin'}</h1>
         <ul class="schk">${row(true, `<span class="cname">${esc(c.alias || c.name || '')}</span>`, 1)}${row(g, `<span>Báo cáo gene${g ? '' : ' (không bắt buộc nếu có xét nghiệm)'}</span>`, 2)}${NEED.map(n => row(needOk(c, n), `<span>${n.name}</span>`, n.step + 1)).join('')}</ul>
         ${ready ? '' : `<p class="callout warn small">${!base ? 'Cần ít nhất báo cáo gene hoặc kết quả xét nghiệm. ' : ''}${miss.length ? 'Điền đủ các phần chưa có dấu ✓ rồi mới tạo hồ sơ.' : ''}</p>`}
-        ${ready && !tvvOk() ? '<p class="callout warn small">Gói đã hết hạn. Bấm Tạo hồ sơ để nhập mã kích hoạt; hồ sơ cũ vẫn xem và tải được.</p>' : ''}
+        ${ready && !tvvOk() ? '<p class="callout warn small">Hết lượt tạo hồ sơ (99.000 đ mỗi hồ sơ). Bấm Tạo hồ sơ để mua lượt; hồ sơ cũ vẫn xem và tải được.</p>' : ''}
         ${ccHtml()}
         ${done ? '<button class="big" id="sRes">Xem kết quả</button>' : ''}
         <button class="${done ? 'ghost' : 'big'}" id="genBtn" ${S.busy || !S.sample || !ready ? 'disabled' : ''}>${cont ? 'Chạy tiếp các mục còn thiếu' : c.core ? 'Tạo lại toàn bộ' : 'Tạo hồ sơ'}</button>
@@ -1021,18 +1021,18 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
       const cc = S.cur, miss = needMissing(cc), base = !!(cc.geneText || cc.labText), ready = !miss.length && base && !!cc.name;
       const b = $('#genBtn'), nb = $('#needBox'); if (!b) return;
       const lock = !tvvOk();
-      b.textContent = lock ? 'Nhập mã kích hoạt để tạo' : cc.core ? 'Tạo lại toàn bộ' : 'Tạo hồ sơ'; b.className = cc.core || lock ? 'ghost' : 'primary';
+      b.textContent = lock ? 'Mua lượt để tạo hồ sơ' : cc.core ? 'Tạo lại toàn bộ' : 'Tạo hồ sơ'; b.className = cc.core || lock ? 'ghost' : 'primary';
       b.disabled = S.busy || !S.sample || !ready;
       const cb = $('#contBtn'); if (cb) cb.disabled = S.busy || !S.sample;
       nb.innerHTML = ready ? '' : `<div class="callout warn small needlist"><b>Cần nhập đủ trước khi tạo hồ sơ:</b><ul>${[!cc.name ? '<button type="button" class="link small" data-need="0">Họ tên</button>' : '', !base ? '<button type="button" class="link small" data-need="1">Báo cáo gene hoặc kết quả xét nghiệm</button>' : '', ...miss.filter(n => base || n.k !== 'lab').map(n => `<button type="button" class="link small" data-need="${n.step}">${n.name}</button>`)].filter(Boolean).map(x => '<li>' + x + '</li>').join('')}</ul></div>`;
-      if (lock) { nb.innerHTML = (ready ? '' : nb.innerHTML) + '<div class="callout warn small needlist"><b>Gói đã hết hạn.</b> Nhập mã kích hoạt để tạo hồ sơ mới; hồ sơ cũ vẫn xem và tải được. <button type="button" class="link small" id="lockGo">Nhập mã kích hoạt</button></div>'; $('#lockGo').addEventListener('click', () => openMgr()); }
+      if (lock) { nb.innerHTML = (ready ? '' : nb.innerHTML) + '<div class="callout warn small needlist"><b>Hết lượt tạo hồ sơ.</b> Mỗi hồ sơ 99.000 đ, chạy một lần; hồ sơ cũ vẫn xem và tải được. <button type="button" class="link small" id="lockGo">Mua lượt hồ sơ</button></div>'; $('#lockGo').addEventListener('click', () => openMgr()); }
       $$('[data-need]', nb).forEach(x => x.addEventListener('click', () => $(`.stepnav [data-go="${x.dataset.need}"]`, v)?.click()));
       const nMiss = (cc.name ? 0 : 1) + (base ? 0 : 1) + miss.filter(n => base || n.k !== 'lab').length, full = !!cc.core && !missingKeys().length;
       const gb = b.closest('.btns'), gh = $('.genhead', v); if (gb && gh) { if (full && !S.busy) { gb.classList.add('regen'); $('#doneBox').after(gb); } else if (gb.parentNode !== gh) { gb.classList.remove('regen'); gh.append(gb); } }
       const db = $('#doneBox'); if (db) { db.innerHTML = full && !S.busy ? '<div class="donebox"><b>Hồ sơ đã viết xong.</b><div class="btns"><button class="primary" data-goto="summary">Xem bản tóm tắt</button><button class="ghost" id="doneSave">Lưu hồ sơ ra file</button></div><p class="small donemore">Hoặc xem <button type="button" class="link" data-goto="cards">thẻ nhắc</button> · <button type="button" class="link" data-goto="detail">bản chi tiết</button></p></div>' : ''; $('#doneSave')?.addEventListener('click', e => saveProfile(e.currentTarget)); $$('[data-goto]', db).forEach(x => x.addEventListener('click', () => { renderMain(x.dataset.goto); window.scrollTo(0, 0); })); }
       const bar = $('#genBar'); if (bar) {
         bar.hidden = S.busy || full || !!cc.core;
-        bar.innerHTML = lock ? `<span>Gói đã hết hạn</span><button class="ghost" id="barGo">Nhập mã kích hoạt</button>` : ready ? `<span>Đã đủ thông tin</span><button class="primary" id="barGo">Tạo hồ sơ</button>` : `<span>Còn thiếu ${nMiss} mục</span><button class="ghost" id="barGo">Tới mục còn thiếu</button>`;
+        bar.innerHTML = lock ? `<span>Hết lượt hồ sơ</span><button class="ghost" id="barGo">Mua lượt</button>` : ready ? `<span>Đã đủ thông tin</span><button class="primary" id="barGo">Tạo hồ sơ</button>` : `<span>Còn thiếu ${nMiss} mục</span><button class="ghost" id="barGo">Tới mục còn thiếu</button>`;
         $('#barGo').addEventListener('click', () => { if (lock) openMgr(); else if (ready) { $('#step8').scrollIntoView({ block: 'start' }); b.click(); } else { const f = !cc.name ? 0 : !base ? 1 : miss[0].step; $(`.stepnav [data-go="${f}"]`, v)?.click(); } });
       }
       const h = $('.chead h1'); if (h && !cc.alias) h.textContent = cc.name || ('Hồ sơ ' + (S.clients.length - S.clients.findIndex(x => x.id === cc.id)) + ' (chưa đặt tên)');
@@ -1263,7 +1263,8 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
   }
   function errText(e) {
     if (e?.code === 'not_granted') { S.claudeOk = false; try { localStorage.removeItem('tgp.cc.v1'); } catch (_) {} }
-    const m = { not_granted: 'Bạn chưa cho phép app dùng Claude. Tải lại trang, bấm Tạo hồ sơ và chọn Cho phép.', rate_limited: 'Đang quá nhiều lượt gọi Claude hoặc hết hạn mức. Thử lại sau ít phút.', image_rejected: 'Ảnh không đọc được.', prompt_too_large: 'Tài liệu quá dài. Hãy tải ít file hơn.', cancelled: 'Đã dừng.', refused: 'Claude từ chối nội dung này.', session_expired: 'Cần đăng nhập lại Claude.', network: 'Không kết nối được máy chủ của app. Kiểm tra mạng rồi thử lại.', server_error: 'Máy chủ của app đang bận hoặc gặp lỗi. Thử lại sau ít phút.', overloaded: 'Claude đang quá tải. Thử lại sau ít phút.', out_of_credit: 'App tạm hết lượt. Mời bạn quay lại sau.', invalid_json: 'Kết quả không đúng định dạng. Thử lại một lần nữa.', sampling_disabled: 'Tổ chức của tài khoản Claude này đã tắt tính năng cho app gọi Claude. Hãy dùng tài khoản Claude cá nhân.' };
+    if (e?.code === 'need_payment') setTimeout(() => openMgr(e.message), 0);
+    const m = { need_payment: 'Hồ sơ này cần một lượt (' + money(GIA_HO_SO) + ' mỗi hồ sơ). Mở Quản lý & kích hoạt để mua lượt.', not_granted: 'Bạn chưa cho phép app dùng Claude. Tải lại trang, bấm Tạo hồ sơ và chọn Cho phép.', rate_limited: 'Đang quá nhiều lượt gọi Claude hoặc hết hạn mức. Thử lại sau ít phút.', image_rejected: 'Ảnh không đọc được.', prompt_too_large: 'Tài liệu quá dài. Hãy tải ít file hơn.', cancelled: 'Đã dừng.', refused: 'Claude từ chối nội dung này.', session_expired: 'Cần đăng nhập lại Claude.', network: 'Không kết nối được máy chủ của app. Kiểm tra mạng rồi thử lại.', server_error: 'Máy chủ của app đang bận hoặc gặp lỗi. Thử lại sau ít phút.', overloaded: 'Claude đang quá tải. Thử lại sau ít phút.', out_of_credit: 'App tạm hết lượt. Mời bạn quay lại sau.', invalid_json: 'Kết quả không đúng định dạng. Thử lại một lần nữa.', sampling_disabled: 'Tổ chức của tài khoản Claude này đã tắt tính năng cho app gọi Claude. Hãy dùng tài khoản Claude cá nhân.' };
     return m[e?.code] || ('Có lỗi: ' + (e?.message || e?.code || e));
   }
 
@@ -1333,8 +1334,12 @@ Yêu cầu: current đánh giá TỪNG món trong thuốc đang uống và toa �
   const label = d => (d.key.startsWith('s') ? 'Tóm tắt — ' : 'Chi tiết — ') + d.title;
   async function generate(cont) {
     if (S.busy || !S.sample || !S.cur) return;
-    if (!tvvOk()) { openMgr('Phần tạo hồ sơ đang khoá vì gói đã hết hạn.'); return; }
+    if (!tvvOk()) { openMgr('Cần một lượt hồ sơ để tạo hồ sơ này.'); return; }
     const c = S.cur;
+    if (!cont && c.core && tvvTier().k === 'hs') {
+      if (!hsLeft()) { openMgr('Tạo lại toàn bộ tính là một hồ sơ mới, cần thêm một lượt.'); return; }
+      c.lan = (c.lan || 1) + 1; c.luot = ''; await saveNow();
+    }
     const miss = needMissing(c);
     if (!(cont && c.core) && (!c.name || (!c.geneText && !c.labText) || miss.length)) { $('#progress').innerHTML = '<li class="err">Cần nhập đủ trước khi tạo hồ sơ: ' + esc([!c.name ? 'Họ tên' : '', !c.geneText && !c.labText ? 'Báo cáo gene hoặc kết quả xét nghiệm' : '', ...miss.map(n => n.name)].filter(Boolean).join(', ')) + '.</li>'; return; }
     S.busy = true; S.doneMsg = ''; S.ctl = new AbortController(); PROG.length = 0; S.runStart = Date.now();
@@ -1708,7 +1713,7 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
     stop.addEventListener('click', () => { if (S.askCtl) S.askCtl.abort(); });
     send.addEventListener('click', async () => {
       const text = q.value.trim(); if (!text || S.askBusy) return;
-      if (!tvvOk()) { openMgr('Phần hỏi trợ lý đang khoá vì gói đã hết hạn.'); return; }
+      if (!tvvOk()) { openMgr('Cần một lượt hồ sơ để hỏi về hồ sơ này.'); return; }
       const cid = S.cur.id, msgs = askMessages(text);
       S.cur.chat = [...(S.cur.chat || []), { r: 'u', t: text, at: new Date().toISOString() }];
       q.value = ''; S.askBusy = true; send.disabled = true; stop.hidden = false; st.textContent = 'Trợ lý đang trả lời…';
@@ -1758,7 +1763,49 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
   const TVV_PUB = { kty: 'EC', x: 'lz9PJpw4OsGT7uC4CN_bNfqCFD6vSn6DXFPNEComR_k', y: 'q4mOaiMWGZJn6528v5rko_grw9YVxFSVba-cXMi1V8Y', crv: 'P-256' };
   const PROMO_END = '2027-01-31', GRACE = 7, TVV_LS = 'gttt.tvv.v1';
   const PLANS = [['tv1', 'Tư vấn viên 1 tháng'], ['tv6', 'Tư vấn viên 6 tháng'], ['tv12', 'Tư vấn viên 12 tháng']];
-  S.tvv = { id: '', name: '', code: '', pl: null, ready: false };
+  S.tvv = { id: '', name: '', code: '', pl: null, ready: false, hs: [], dung: {} };
+  // ---------- thu phí theo hồ sơ (chị chốt 15/12/2026): 99.000 đ mỗi hồ sơ, chạy một lần ----------
+  // Chị cấp "lượt hồ sơ" (mã TT- loại "hs", n hồ sơ) trong tab Quản trị như kích hoạt trực tiếp. Mỗi hồ sơ mới gắn với
+  // một lượt ở lần gọi Claude đầu tiên; chạy tiếp, viết lại một mục, hỏi trợ lý trên hồ sơ đó không tốn thêm lượt.
+  // "Tạo lại toàn bộ" tính là một hồ sơ mới. Máy chủ kiểm lại lượt từ ngày THU_PHI_TU (gpes-worker/wrangler.toml).
+  const GIA_HO_SO = 99000;
+  const money = n => (Math.round(Number(n) || 0)).toLocaleString('vi-VN') + ' đ';
+  const hsKey = c => c.id + ':' + (c.lan || 1);
+  const hsLive = () => S.tvv.hs.filter(x => x.pl && x.pl.u >= today());
+  const hsLeft = () => hsLive().reduce((a, x) => a + Math.max(0, (Number(x.pl.n) || 1) - (S.tvv.dung[x.pl.c] || []).length), 0);
+  const hsOf = c => c && c.luot ? hsLive().find(x => x.pl.c === c.luot && (S.tvv.dung[x.pl.c] || []).includes(hsKey(c))) : null;
+  async function hsBind(c) {
+    const cur = hsOf(c); if (cur) return cur;
+    const tk = hsLive().find(x => (S.tvv.dung[x.pl.c] || []).length < (Number(x.pl.n) || 1));
+    if (!tk) return null;
+    (S.tvv.dung[tk.pl.c] = S.tvv.dung[tk.pl.c] || []).push(hsKey(c));
+    c.luot = tk.pl.c; await tvvSave(S.tvv); tvvBadge();
+    if (S.cur === c) await saveNow();
+    return tk;
+  }
+  async function hsAdd(code, pl) {
+    if (!pl || pl.k !== 'hs' || S.tvv.hs.some(x => x.pl.c === pl.c)) return false;
+    S.tvv.hs.push({ code: String(code).trim().replace(/\s+/g, ''), pl }); await tvvSave(S.tvv); return true;
+  }
+  async function ownerProof() {
+    const all = JSON.parse(localStorage.getItem('tt.exe.store.v1') || '{}');
+    const v = Object.keys(all).filter(k => /\/__licensekey$/.test(k)).map(k => all[k]).find(o => o && o.jwk && o.jwk.d);
+    if (!v) return undefined;
+    const sk = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: v.jwk.x, y: v.jwk.y, d: v.jwk.d }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+    const t = new Date().toISOString(), sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, sk, new TextEncoder().encode('chu-app:' + t)));
+    let b = ''; sig.forEach(x => { b += String.fromCharCode(x); });
+    return { chu: { t, sig: btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') } };
+  }
+  // claude-web.js gọi hàm này trước mỗi lượt gọi Claude để gắn lượt hồ sơ
+  window.GPES_LUOT = async () => {
+    if (FREE || !S.tvv.ready) return undefined;
+    if (S.tvv.owner) return ownerProof();
+    const t = tvvTier();
+    if (t.k === 'paid' || t.k === 'grace') return { code: S.tvv.code };
+    if (t.k === 'promo' || !S.cur) return undefined;
+    const tk = await hsBind(S.cur);
+    return tk ? { code: tk.code, p: hsKey(S.cur) } : undefined;
+  };
   const tvvDoc = () => S.tvvDb ? S.tvvDb.collection('data/users/' + S.uid).doc('__tvv') : null;
   function b64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
   async function tvvVerify(code) {
@@ -1767,7 +1814,7 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
     const k = await crypto.subtle.importKey('jwk', TVV_PUB, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
     if (!await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, b64(m[2]), new TextEncoder().encode(m[1]))) throw new Error('Mã không hợp lệ. Hãy sao chép lại nguyên mã chuyên gia gửi.');
     const pl = JSON.parse(new TextDecoder().decode(b64(m[1])));
-    if (pl.k !== 'tvv') throw new Error('Đây là mã cho khách (dán vào app khách), không phải mã tư vấn viên.');
+    if (pl.k !== 'tvv' && pl.k !== 'hs') throw new Error('Đây là mã cho khách (dán vào app khách), không phải mã tư vấn viên.');
     if (pl.i !== S.tvv.id) throw new Error('Mã này dành cho tư vấn viên khác. Mã của bạn là ' + S.tvv.id + '.');
     return pl;
   }
@@ -1791,14 +1838,16 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
     tvvBadge(); if (S.syncGen && $('#needBox')) S.syncGen(); else if (!S.cur && !S.busy && !SIMPLE()) renderMain();
   }
   window.addEventListener('storage', e => { if (e.key === 'tt.exe.store.v1' || e.key === 'tt.admin.v1') ownerRefresh(); });
-  async function tvvSave(v) { const o = { kind: 'tvv', id: v.id, name: v.name || '', code: v.code || '', updatedAt: new Date().toISOString() }; if (S.tvvDb) await tvvDoc().set(o); else { try { localStorage.setItem(TVV_LS, JSON.stringify(o)); } catch (e) {} } }
+  async function tvvSave(v) { const o = { kind: 'tvv', id: v.id, name: v.name || '', code: v.code || '', hs: (v.hs || []).map(x => x.code), dung: v.dung || {}, updatedAt: new Date().toISOString() }; if (S.tvvDb) await tvvDoc().set(o); else { try { localStorage.setItem(TVV_LS, JSON.stringify(o)); } catch (e) {} } }
   async function initTvv() {
     try {
       let v = null;
       if (S.tvvDb) { const d = await tvvDoc().get(); v = d.exists ? d.data() : null; } else { try { v = JSON.parse(localStorage.getItem(TVV_LS) || 'null'); } catch (e) {} }
       if (!v || !v.id) { v = { id: 'TV' + Math.random().toString(36).slice(2, 8).toUpperCase() + Date.now().toString(36).slice(-3).toUpperCase() }; await tvvSave(v); }
       Object.assign(S.tvv, { id: v.id, name: v.name || '', code: v.code || '' });
-      if (S.tvv.code) { try { S.tvv.pl = await tvvVerify(S.tvv.code); } catch (e) { S.tvv.pl = null; } }
+      if (S.tvv.code) { try { S.tvv.pl = await tvvVerify(S.tvv.code); if (S.tvv.pl.k !== 'tvv') S.tvv.pl = null; } catch (e) { S.tvv.pl = null; } }
+      S.tvv.dung = v.dung && typeof v.dung === 'object' ? v.dung : {};
+      for (const code of (Array.isArray(v.hs) ? v.hs : [])) { try { const pl = await tvvVerify(code); if (pl.k === 'hs' && !S.tvv.hs.some(x => x.pl.c === pl.c)) S.tvv.hs.push({ code, pl }); } catch (e) {} }
     } catch (e) {}
     S.tvv.owner = await ownerCheck();
     S.tvv.ready = true; tvvBadge(); if (!S.cur && !SIMPLE()) renderMain(); else if (S.syncGen && $('#needBox')) S.syncGen();
@@ -1817,6 +1866,9 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
     try {
       const o = await khPost('/kich-hoat/lay', { id: S.tvv.id });
       S.tvv.pending = !!o.pending;
+      let moi = null;
+      for (const code of (Array.isArray(o.hs) ? o.hs : [])) { try { const pl = await tvvVerify(code); if (await hsAdd(code, pl)) moi = pl; } catch (e) {} }
+      if (moi) { S.tvv.pending = false; tvvBadge(); if (S.syncGen && $('#needBox')) S.syncGen(); return moi; }
       if (o.code && o.code !== S.tvv.code) {
         const pl = await tvvVerify(o.code);
         if (!S.tvv.pl || pl.u >= S.tvv.pl.u) { S.tvv.pl = pl; S.tvv.code = o.code; S.tvv.pending = false; await tvvSave(S.tvv); tvvBadge(); if (S.syncGen && $('#needBox')) S.syncGen(); return pl; }
@@ -1831,23 +1883,24 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
     let n = 0;
     khTimer = setInterval(async () => {
       if (++n > 60 || !$('#mgr')) { clearInterval(khTimer); khTimer = null; return; }
-      const pl = await tvvPull(); if (pl) { clearInterval(khTimer); khTimer = null; openMgr('Chị Hồng đã kích hoạt cho bạn, dùng đến hết ' + vnd(pl.u) + '. Bạn tạo hồ sơ được rồi.'); }
+      const pl = await tvvPull(); if (pl) { clearInterval(khTimer); khTimer = null; openMgr(pl.k === 'hs' ? 'Chị Hồng đã cấp ' + (pl.n || 1) + ' lượt hồ sơ. Bạn tạo hồ sơ được rồi.' : 'Chị Hồng đã kích hoạt cho bạn, dùng đến hết ' + vnd(pl.u) + '. Bạn tạo hồ sơ được rồi.'); }
     }, 15000);
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.tvv.ready && S.tvv.pending) tvvPull().then(pl => { if (pl && $('#mgr')) openMgr('Chị Hồng đã kích hoạt cho bạn, dùng đến hết ' + vnd(pl.u) + '.'); }); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.tvv.ready && S.tvv.pending) tvvPull().then(pl => { if (pl && $('#mgr')) openMgr(pl.k === 'hs' ? 'Chị Hồng đã cấp ' + (pl.n || 1) + ' lượt hồ sơ.' : 'Chị Hồng đã kích hoạt cho bạn, dùng đến hết ' + vnd(pl.u) + '.'); }); });
   function tvvTier() {
     if (S.tvv.owner) return { k: 'owner' };
     const t = today(), l = S.tvv.pl;
     if (l && l.u >= t) return { k: 'paid', u: l.u, g: l.g };
     if (t <= PROMO_END) return { k: 'promo', u: PROMO_END };
     if (l) { const g = new Date(l.u + 'T12:00:00'); g.setDate(g.getDate() + GRACE); if (g.toISOString().slice(0, 10) >= t) return { k: 'grace', u: l.u }; }
+    if (hsOf(S.cur) || hsLeft() > 0) return { k: 'hs', n: hsLeft() };
     return { k: 'off', u: l ? l.u : '' };
   }
   // Giữ như app Pro đang chạy: tư vấn viên cần mã kích hoạt TT-. Muốn cho dùng tự do thì đặt FREE = true.
   const FREE = false;
   const tvvOk = () => FREE || !S.tvv.ready || tvvTier().k !== 'off';
   const vnd = s => s ? s.split('-').reverse().join('/') : '';
-  function tvvBadge() { if (FREE) { const b = $('#mgrBtn'); if (b) b.hidden = true; return; } const t = tvvTier(); $('#mgrBtn').textContent = T('Quản lý & kích hoạt') + (t.k === 'owner' ? ' · ' + T('chủ app') : t.k === 'off' ? ' · ' + T('đã hết hạn') : t.k === 'grace' ? ' · ' + T('sắp khoá') : ''); }
+  function tvvBadge() { if (FREE) { const b = $('#mgrBtn'); if (b) b.hidden = true; return; } const t = tvvTier(); $('#mgrBtn').textContent = T('Quản lý & kích hoạt') + (t.k === 'owner' ? ' · ' + T('chủ app') : t.k === 'off' ? ' · ' + T('hết lượt') : t.k === 'hs' ? ' · ' + T('còn') + ' ' + t.n + ' ' + T('lượt') : t.k === 'grace' ? ' · ' + T('sắp khoá') : ''); }
   function openMgr(note) {
     $('#mgr')?.remove();
     const box = document.createElement('div'); box.id = 'mgr'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Quản lý và kích hoạt');
@@ -1865,15 +1918,18 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
     const head = t.k === 'paid' ? `<p><b>Đang dùng: ${esc((PLANS.find(p => p[0] === t.g) || [, 'Gói tư vấn viên'])[1])}</b>, đến hết ${vnd(t.u)} (còn ${days(t.u)} ngày).</p>`
       : t.k === 'promo' ? `<p><b>Giai đoạn dùng thử:</b> miễn phí đến hết ${vnd(PROMO_END)} (còn ${days(t.u)} ngày).</p>`
       : t.k === 'grace' ? `<p><b>Gói đã hết hạn ngày ${vnd(t.u)}.</b> App còn tạo hồ sơ được vài ngày; nhắn chuyên gia để gia hạn.</p>`
-      : '<p><b>App đang khoá phần tạo hồ sơ.</b> Hồ sơ cũ vẫn xem và tải được. Nhập mã kích hoạt để mở lại.</p>';
+      : t.k === 'hs' ? `<p><b>Còn ${t.n} lượt hồ sơ.</b> Mỗi lượt dùng cho một hồ sơ mới, chạy một lần.</p>`
+      : '<p><b>Hết lượt tạo hồ sơ.</b> Hồ sơ cũ vẫn xem và tải được. Mua lượt để tạo hồ sơ mới.</p>';
+    const fee = `<div class="mgr-fee"><p><b>Phí: ${money(GIA_HO_SO)} cho mỗi hồ sơ, chạy một lần.</b> Đã gồm chạy tiếp, viết lại từng mục và hỏi trợ lý trên hồ sơ đó. Tạo lại toàn bộ tính là một hồ sơ mới.</p>
+      <label class="f"><span>Số hồ sơ muốn mua</span><input id="mgrQty" type="number" min="1" max="50" step="1" value="1" inputmode="numeric"></label><p class="small" id="mgrSum">Thành tiền: ${money(GIA_HO_SO)}</p></div>`;
     box.innerHTML = `<div class="mgr-in"><h2>Quản lý &amp; kích hoạt</h2>${note ? '<p class="mgr-note">' + esc(note) + '</p>' : ''}${head}
       <div class="mgr-id"><span class="small">Mã máy của bạn</span><b>${esc(S.tvv.id)}</b><button class="ghost small" id="mgrCopy">Sao chép</button></div>
       <label class="f"><span>Tên của bạn (để chuyên gia nhận ra)</span><input id="mgrName" maxlength="60" value="${esc(S.tvv.name)}"></label>
-      ${KH_API() ? `<label class="f"><span>Lời nhắn (gói muốn dùng, số Zalo)</span><input id="mgrNote" maxlength="200" placeholder="Ví dụ: gói 3 tháng, Zalo 09…"></label>
-      <div class="btns"><button class="primary" id="mgrReq" type="button">${S.tvv.pending ? 'Gửi lại yêu cầu kích hoạt' : 'Gửi yêu cầu kích hoạt'}</button><button class="ghost" id="mgrClose">Đóng</button></div>
-      <p class="small" id="mgrReqMsg" aria-live="polite">${S.tvv.pending ? 'Đã gửi yêu cầu. Khi chị Hồng kích hoạt, app tự mở, bạn không cần nhập mã.' : 'Chị Hồng nhận yêu cầu và kích hoạt thẳng vào app này, bạn không cần nhập mã.'}</p>
-      <p class="small">Các gói: ${PLANS.map(p => p[1]).join(' · ')}. Phí và cách thanh toán: <a href="${ZALO}" target="_blank" rel="noopener">nhắn Chuyên gia Nhất Phương Hồng qua Zalo</a>.</p>
-      <details class="fold"><summary>Đã có mã kích hoạt? Dán vào đây</summary>` : `<p class="small">Các gói: ${PLANS.map(p => p[1]).join(' · ')}. Phí và cách thanh toán: <a href="${ZALO}" target="_blank" rel="noopener">nhắn Chuyên gia Nhất Phương Hồng qua Zalo</a>, gửi kèm mã máy ở trên.</p>`}
+      ${KH_API() ? `${fee}<label class="f"><span>Lời nhắn (số Zalo)</span><input id="mgrNote" maxlength="140" placeholder="Ví dụ: Zalo 09…"></label>
+      <div class="btns"><button class="primary" id="mgrReq" type="button">${S.tvv.pending ? 'Gửi lại yêu cầu mua lượt' : 'Gửi yêu cầu mua lượt'}</button><button class="ghost" id="mgrClose">Đóng</button></div>
+      <p class="small" id="mgrReqMsg" aria-live="polite">${S.tvv.pending ? 'Đã gửi yêu cầu. Chị Hồng nhận tiền rồi cấp lượt, app tự nhận.' : 'Chị Hồng nhận yêu cầu, nhận tiền rồi cấp lượt thẳng vào app này, bạn không cần nhập mã.'}</p>
+      <p class="small">Cách chuyển khoản: <a href="${ZALO}" target="_blank" rel="noopener">nhắn Chuyên gia Nhất Phương Hồng qua Zalo</a>. Chị nhận tiền rồi bấm cấp lượt, app tự nhận.</p>
+      <details class="fold"><summary>Đã có mã kích hoạt? Dán vào đây</summary>` : `${fee}<p class="small">Cách chuyển khoản: <a href="${ZALO}" target="_blank" rel="noopener">nhắn Chuyên gia Nhất Phương Hồng qua Zalo</a>, gửi kèm mã máy ở trên.</p>`}
       <label class="f"><span>Mã kích hoạt</span><textarea id="mgrCode" rows="3" placeholder="TT-…" spellcheck="false"></textarea></label>
       <div class="btns"><button class="${KH_API() ? 'ghost' : 'primary'}" id="mgrGo">Kích hoạt bằng mã</button>${KH_API() ? '' : '<button class="ghost" id="mgrClose">Đóng</button>'}</div><p class="small" id="mgrMsg" aria-live="polite"></p>${KH_API() ? '</details>' : ''}</div>`;
     document.body.appendChild(box);
@@ -1882,21 +1938,24 @@ Bạn là "Trợ lý Thuận Gene", trợ lý AI của hệ thống Thuận Gene
     box.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     $('#mgrCopy', box).onclick = async e => { try { await navigator.clipboard.writeText(S.tvv.id); e.target.textContent = 'Đã sao chép'; } catch (_) {} };
     $('#mgrName', box).onchange = async e => { S.tvv.name = e.target.value.trim(); await tvvSave(S.tvv); };
+    const qty = () => Math.min(50, Math.max(1, parseInt(($('#mgrQty', box) || {}).value, 10) || 1));
+    const hsNote = () => ('GPLS · Mua ' + qty() + ' lượt hồ sơ (' + money(qty() * GIA_HO_SO) + ')' + ($('#mgrNote', box).value.trim() ? ' · ' + $('#mgrNote', box).value.trim() : '')).slice(0, 200);
+    const qi = $('#mgrQty', box); if (qi) qi.oninput = () => { $('#mgrSum', box).textContent = 'Thành tiền: ' + money(qty() * GIA_HO_SO); };
     const rq = $('#mgrReq', box);
     if (rq) rq.onclick = async () => {
       const nm = $('#mgrName', box).value.trim(), msg = $('#mgrReqMsg', box);
       if (!nm) { msg.textContent = 'Ghi tên của bạn trước để chị Hồng nhận ra.'; $('#mgrName', box).focus(); return; }
       S.tvv.name = nm; await tvvSave(S.tvv);
       rq.disabled = true; msg.textContent = 'Đang gửi…';
-      try { await khPost('/kich-hoat/yeu-cau', { id: S.tvv.id, name: nm, note: $('#mgrNote', box).value.trim() }); S.tvv.pending = true; msg.textContent = 'Đã gửi yêu cầu. Khi chị Hồng kích hoạt, app tự mở, bạn không cần nhập mã. Có thể để app mở hoặc quay lại sau.'; rq.textContent = 'Gửi lại yêu cầu kích hoạt'; khWatch(true); }
+      try { await khPost('/kich-hoat/yeu-cau', { id: S.tvv.id, name: nm, note: hsNote() }); S.tvv.pending = true; msg.textContent = 'Đã gửi yêu cầu. Chị Hồng nhận tiền rồi cấp lượt, app tự nhận, bạn không cần nhập mã. Có thể để app mở hoặc quay lại sau.'; rq.textContent = 'Gửi lại yêu cầu mua lượt'; khWatch(true); }
       catch (e) { msg.textContent = 'Chưa gửi được: ' + (e.message || 'lỗi mạng') + ' Thử lại sau ít phút hoặc nhắn chị qua Zalo.'; }
       rq.disabled = false;
     };
-    tvvPull().then(pl => { if (pl && document.body.contains(box)) openMgr('Chị Hồng đã kích hoạt cho bạn, dùng đến hết ' + vnd(pl.u) + '.'); });
+    tvvPull().then(pl => { if (pl && document.body.contains(box)) openMgr(pl.k === 'hs' ? 'Chị Hồng đã cấp ' + (pl.n || 1) + ' lượt hồ sơ.' : 'Chị Hồng đã kích hoạt cho bạn, dùng đến hết ' + vnd(pl.u) + '.'); });
     if (S.tvv.pending) khWatch(true);
     $('#mgrGo', box).onclick = async () => {
       const code = $('#mgrCode', box).value;
-      try { const pl = await tvvVerify(code); S.tvv.pl = pl; S.tvv.code = code.trim().replace(/\s+/g, ''); await tvvSave(S.tvv); tvvBadge(); openMgr('Đã kích hoạt đến hết ' + vnd(pl.u) + '.'); }
+      try { const pl = await tvvVerify(code); if (pl.k === 'hs') { await hsAdd(code, pl); tvvBadge(); if (S.syncGen && $('#needBox')) S.syncGen(); openMgr('Đã thêm ' + (pl.n || 1) + ' lượt hồ sơ.'); return; } S.tvv.pl = pl; S.tvv.code = code.trim().replace(/\s+/g, ''); await tvvSave(S.tvv); tvvBadge(); openMgr('Đã kích hoạt đến hết ' + vnd(pl.u) + '.'); }
       catch (e) { $('#mgrMsg', box).textContent = e.message || 'Không kích hoạt được.'; }
     };
     $('#mgrName', box).focus();
