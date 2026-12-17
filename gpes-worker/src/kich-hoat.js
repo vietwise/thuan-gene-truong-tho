@@ -39,13 +39,23 @@ export async function kichHoat(path, req, env, json) {
   if (path === '/kich-hoat/lay') {
     const id = clean(b.id, 24).toUpperCase();
     if (!ID_RE.test(id)) return json(400, { code: 'bad_id', message: 'Mã máy không đúng.' });
-    const [code, rq] = await Promise.all([kv.get('code:' + id), kv.get('req:' + id)]);
-    return json(200, { code: code || '', pending: !!rq });
+    const [code, rq, hs] = await Promise.all([kv.get('code:' + id), kv.get('req:' + id), kv.get('hs:' + id)]);
+    let list = []; try { list = JSON.parse(hs || '[]'); } catch { list = []; }
+    return json(200, { code: code || '', hs: list, pending: !!rq });
   }
   // Tab Quản trị gửi mã vừa ký: chỉ nhận mã có chữ ký đúng
   if (path === '/kich-hoat/cap') {
     const pl = await readCode(b.code);
-    if (!pl || pl.k !== 'tvv' || !ID_RE.test(String(pl.i || ''))) return json(403, { code: 'bad_code', message: 'Mã không có chữ ký hợp lệ.' });
+    if (!pl || (pl.k !== 'tvv' && pl.k !== 'hs') || !ID_RE.test(String(pl.i || ''))) return json(403, { code: 'bad_code', message: 'Mã không có chữ ký hợp lệ.' });
+    // Lượt hồ sơ (k "hs", 99.000 đ mỗi hồ sơ, chị chốt 15/12/2026): một máy có thể mua nhiều lần, giữ cả danh sách
+    if (pl.k === 'hs') {
+      let list = []; try { list = JSON.parse((await kv.get('hs:' + pl.i)) || '[]'); } catch { list = []; }
+      const code = String(b.code).trim();
+      if (!list.includes(code)) list.push(code);
+      await kv.put('hs:' + pl.i, JSON.stringify(list.slice(-100)), { expirationTtl: 400 * DAY });
+      await kv.delete('req:' + pl.i);
+      return json(200, { ok: true, id: pl.i, n: pl.n, until: pl.u });
+    }
     await kv.put('code:' + pl.i, String(b.code).trim(), { expirationTtl: 400 * DAY });
     await kv.delete('req:' + pl.i);
     return json(200, { ok: true, id: pl.i, until: pl.u });
@@ -62,4 +72,46 @@ export async function kichHoat(path, req, env, json) {
     return json(200, { rows });
   }
   return json(404, { code: 'not_found', message: 'Không có trang này.' });
+}
+
+// ---------- thu phí theo hồ sơ (99.000 đ mỗi hồ sơ, chạy một lần) ----------
+// App gửi kèm mỗi lượt gọi Claude một trường "luot":
+//   { chu: { t, sig } }      máy chủ app (chị Hồng): ký "chu-app:<t>" bằng khoá ký, trong 10 phút
+//   { code: "TT-…", p: "…" } khách: mã lượt hồ sơ (k "hs") và mã của hồ sơ đang chạy
+//   { code: "TT-…" }         khách còn gói tháng cũ (k "tvv") chưa hết hạn
+// Mỗi mã lượt hồ sơ dùng được cho n hồ sơ khác nhau (n trong mã). Hồ sơ đã gắn với mã thì chạy tiếp, viết lại mục,
+// hỏi trợ lý đều dùng chung lượt đó, tối đa LUOT_CALLS lượt gọi mỗi hồ sơ.
+const LUOT_CALLS = 150;
+const today = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10); // giờ Việt Nam
+
+export function thuPhiBat(env) {
+  const tu = String(env.THU_PHI_TU || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(tu) && today() >= tu;
+}
+
+export async function kiemLuot(luot, env, nho) {
+  if (nho) return { ok: true }; // lượt thử kết nối ("OK"), không tốn đáng kể
+  luot = luot && typeof luot === 'object' ? luot : {};
+  if (luot.chu && typeof luot.chu === 'object') {
+    const t = String(luot.chu.t || '');
+    const age = Math.abs(Date.now() - Date.parse(t));
+    if (age < 10 * 60 * 1000 && await verify(luot.chu.sig, 'chu-app:' + t)) return { ok: true, ai: 'chu' };
+  }
+  const pl = luot.code ? await readCode(luot.code) : null;
+  // gói tháng cũ: còn hạn, hoặc trong 7 ngày gia hạn như app
+  if (pl && pl.k === 'tvv') { const g = new Date(String(pl.u) + 'T12:00:00Z'); g.setUTCDate(g.getUTCDate() + 7); if (!isNaN(g) && g.toISOString().slice(0, 10) >= today()) return { ok: true, ai: 'goi' }; }
+  if (!pl || pl.k !== 'hs' || !pl.c || String(pl.u || '') < today()) return { ok: false };
+  const p = clean(luot.p, 60);
+  const kv = env.KICH_HOAT;
+  if (!p || !kv) return { ok: false };
+  let d = null; try { d = JSON.parse((await kv.get('dung:' + pl.c)) || 'null'); } catch { d = null; }
+  d = d && Array.isArray(d.p) ? d : { p: [], n: {}, first: new Date().toISOString() };
+  if (!d.p.includes(p)) {
+    if (d.p.length >= (Number(pl.n) || 1)) return { ok: false, het: true };
+    d.p.push(p);
+  }
+  d.n[p] = (d.n[p] || 0) + 1;
+  if (d.n[p] > LUOT_CALLS) return { ok: false, het: true };
+  await kv.put('dung:' + pl.c, JSON.stringify(d), { expirationTtl: 400 * DAY });
+  return { ok: true, ai: 'hs' };
 }

@@ -1,7 +1,7 @@
 // Máy chủ GPES: nhận yêu cầu từ trang web GPES, gọi Claude bằng khoá API của chủ app, trả chữ về dần dần.
 // Không lưu dữ liệu của khách. Khoá API nằm trong biến bí mật ANTHROPIC_API_KEY của Cloudflare.
 import Anthropic from '@anthropic-ai/sdk';
-import { kichHoat } from './kich-hoat.js';
+import { kichHoat, kiemLuot, thuPhiBat } from './kich-hoat.js';
 
 const MODELS = {
   opus: { main: 'claude-opus-5-5' },
@@ -121,6 +121,11 @@ export default {
     if (!messages) return jerr(400, 'bad_request', 'Yêu cầu không hợp lệ.', c.headers);
 
     const tier = ['quick', 'default', 'complex'].includes(body.tier) ? body.tier : 'default';
+    // Thu phí 99.000 đ mỗi hồ sơ: chỉ kiểm từ ngày THU_PHI_TU (wrangler.toml). Để trống thì không kiểm.
+    if (thuPhiBat(env)) {
+      const k = await kiemLuot(body.luot, env, tier === 'quick' && size < 300 && !images.length);
+      if (!k.ok) return jerr(402, 'need_payment', k.het ? 'Lượt hồ sơ này đã dùng hết. Mua thêm lượt (99.000 đ mỗi hồ sơ) trong mục Quản lý & kích hoạt.' : 'Hồ sơ này cần một lượt (99.000 đ mỗi hồ sơ). Mở mục Quản lý & kích hoạt để mua lượt.', c.headers);
+    }
     const model = tier === 'quick' ? QUICK_MODEL : (MODELS[env.MODEL] || MODELS.opus).main;
     const params = {
       model,

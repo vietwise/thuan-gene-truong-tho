@@ -28,6 +28,9 @@
     for (const im of (opts.images || []).slice(0, MAX_IMG)) {
       images.push({ media_type: im.type && /^image\/(jpeg|png|webp|gif)$/.test(im.type) ? im.type : 'image/jpeg', data: await b64(im) });
     }
+    // Thu phí theo hồ sơ (15/12/2026): app gắn lượt hồ sơ hoặc chữ ký chủ app vào mỗi lượt gọi.
+    let luot;
+    try { luot = window.GPES_LUOT ? await window.GPES_LUOT() : undefined; } catch (_) { luot = undefined; }
     let res;
     const t0 = Date.now();
     const wasHidden = () => document.hidden || hiddenAt >= t0;
@@ -35,7 +38,7 @@
       res = await fetch(API + '/sample', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ input, tier: opts.modelTier || 'default', json: !!opts.json, images, raw: true }),
+        body: JSON.stringify({ input, tier: opts.modelTier || 'default', json: !!opts.json, images, raw: true, luot }),
         signal: opts.signal
       });
     } catch (e) {

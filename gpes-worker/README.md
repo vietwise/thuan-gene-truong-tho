@@ -40,3 +40,12 @@ Khách bấm **Gửi yêu cầu kích hoạt** trong app GPLS. Chị mở tab Qu
 - `POST /kich-hoat/danh-sach` `{t, sig}`: xem yêu cầu đang chờ. Lời xin phải ký bằng khoá ký, trong 10 phút. Không có mật khẩu nào.
 - Dữ liệu nằm trong kho KV `KICH_HOAT`. `wrangler.toml` không ghi id: khi cài, Cloudflare tự tạo kho và gắn vào Worker. Nếu bản cài báo lỗi ở bước này, tạo kho KV trong Cloudflare (Storage & Databases → KV → Create) rồi gắn vào Worker tuvangene với tên biến `KICH_HOAT`.
 - App khác muốn kích hoạt cùng cách: thêm khoá công khai của app đó vào `src/kich-hoat.js` và tab Quản trị của chị.
+
+## Thu phí theo hồ sơ (chị chốt 15/12/2026)
+
+99.000 đ cho mỗi hồ sơ, chạy một lần (GPES và GPLS). Khách bấm **Gửi yêu cầu mua lượt** trong app, chuyển khoản cho chị; chị nhận tiền rồi mở tab Quản trị, chọn gói **Lượt hồ sơ**, ghi số hồ sơ, bấm **Cấp lượt hồ sơ và ghi sổ**. App của khách tự nhận lượt.
+
+- Mã lượt: `TT-…` loại `k: "hs"`, gồm số hồ sơ `n`, mã lượt `c`, hạn dùng `u` (1 năm). `/kich-hoat/cap` giữ danh sách trong KV `hs:<mã máy>`; `/kich-hoat/lay` trả thêm `hs: [...]`.
+- Mỗi lượt gọi `/sample`, app gửi kèm `luot`: chữ ký chủ app (`chu`), mã lượt + mã hồ sơ (`code`, `p`), hoặc mã gói tháng cũ.
+- Máy chủ chỉ kiểm lượt khi `THU_PHI_TU` trong `wrangler.toml` có ngày và đã tới ngày đó (giờ Việt Nam). Để trống thì không kiểm. Mỗi mã lượt dùng cho tối đa `n` hồ sơ khác nhau, mỗi hồ sơ tối đa 150 lượt gọi (KV `dung:<c>`).
+- Chưa có cổng thanh toán: chị xác nhận tiền bằng tay rồi cấp lượt.
